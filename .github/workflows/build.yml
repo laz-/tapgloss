@@ -24,6 +24,13 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
 
+      - name: Run language filter tests
+        shell: bash
+        run: |
+          xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
+            -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
+            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
+
       - name: Build unsigned IPA
         shell: bash
         run: |
@@ -45,4 +52,5 @@ jobs:
           name: logs
           path: |
             test.log
+            filter-test.log
             build.log
