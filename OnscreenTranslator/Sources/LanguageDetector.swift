@@ -42,6 +42,9 @@ enum LanguageDetector {
         // NLLanguageRecognizer occasionally fails on lone CJK glyphs — synthesize a
         // best-guess code so callers still have something to compare against.
         if hasCJK {
+            let v = trimmed.unicodeScalars.first(where: { Self.isCJK($0) })!.value
+            if (0xAC00...0xD7AF).contains(v) || (0x1100...0x11FF).contains(v) { return "ko" }
+            if (0x3040...0x30FF).contains(v) { return "ja" }
             return "zh"
         }
         return nil
@@ -102,7 +105,12 @@ enum LanguageDetector {
         let scalars = compact.unicodeScalars
         let letterCount = scalars.filter { CharacterSet.letters.contains($0) }.count
         let digitCount = scalars.filter { CharacterSet.decimalDigits.contains($0) }.count
-        if (1...2).contains(letterCount),
+        // Hangul / Han / kana letters each carry whole syllables or words
+        // ("취소 25" = "Cancel 25", "잔여 7/30" = "Remaining 7/30"), so they are
+        // real labels, never status-bar noise. Exempt them from this rule.
+        let hasWordScript = scalars.contains { Self.isCJK($0) && CharacterSet.letters.contains($0) }
+        if !hasWordScript,
+           (1...2).contains(letterCount),
            (1...3).contains(digitCount),
            compact.count <= 7 {
             return true
