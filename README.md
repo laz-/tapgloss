@@ -177,3 +177,11 @@ screenshots.
 ## License
 
 Onscreen Translator is available under the [MIT License](LICENSE).
+
+## One-tap setup (this fork)
+
+1. Sideload the `ipa` artifact from the latest GitHub Actions run.
+2. Shortcuts → New Shortcut, add: **Take Screenshot**, then **Translate Screen** (pass the screenshot in).
+3. Settings → Action Button → Shortcut → pick it.
+
+Translate Screen shows the result full screen with **Save** / **Done**. Nothing is stored unless you tap Save.
