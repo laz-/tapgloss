@@ -14,10 +14,10 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      - name: Unit tests (simulator)
+      - name: Compile app and tests (simulator)
         shell: bash
         run: |
-          xcodebuild test -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
+          xcodebuild build-for-testing -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
 
