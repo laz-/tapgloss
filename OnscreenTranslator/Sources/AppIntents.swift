@@ -37,6 +37,16 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             throw TranslationError.unreadableImage
         }
 
+        // Keep a copy in the app's private History (app Documents, not Photos).
+        await MainActor.run {
+            try? TranslationHistory.shared.add(
+                outputImage: output.image,
+                sourceImage: image,
+                targetLanguage: settings.targetLanguage,
+                recognizedCount: output.boxes.count
+            )
+        }
+
         let file = IntentFile(data: data, filename: "translated-screenshot.png", type: .png)
         return .result(value: file)
     }

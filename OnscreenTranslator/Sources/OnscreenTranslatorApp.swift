@@ -3,7 +3,7 @@ import SwiftUI
 @main
 struct OnscreenTranslatorApp: App {
     @StateObject private var settings = SettingsStore()
-    @StateObject private var history = TranslationHistory()
+    @StateObject private var history = TranslationHistory.shared
 
     var body: some Scene {
         WindowGroup {

@@ -2,6 +2,10 @@ import UIKit
 
 @MainActor
 final class TranslationHistory: ObservableObject {
+    /// One instance per process, shared by the app UI and the Shortcut intent
+    /// so runs triggered from Shortcuts show up in the History tab.
+    static let shared = TranslationHistory()
+
     @Published private(set) var records: [TranslationRecord] = []
 
     init() {
