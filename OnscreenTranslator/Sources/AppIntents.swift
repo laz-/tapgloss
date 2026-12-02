@@ -41,6 +41,14 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         }
 
         // Keep a copy in the app's private History (app Documents, not Photos).
+        let targetCode = LanguageDetector.baseCode(settings.targetLanguageCode).uppercased()
+        let changedText = zip(output.boxes, output.translations)
+            .filter { $0.0.text != $0.1 }
+            .map { $0.0.text }
+            .joined(separator: " ")
+        let detectedSource = LanguageDetector.detect(changedText, allowed: settings.ocrLanguages)
+            .map { LanguageDetector.baseCode($0).uppercased() }
+        let languagePair = detectedSource.map { "\($0)→\(targetCode)" }
         let saveHistory = UserDefaults.standard.object(forKey: Keys.saveShortcutRunsToHistory) as? Bool ?? true
         if saveHistory { await MainActor.run {
             try? TranslationHistory.shared.add(
@@ -48,7 +56,8 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
                 sourceImage: image,
                 targetLanguage: settings.targetLanguage,
                 recognizedCount: output.boxes.count,
-                sourceApp: sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+                sourceApp: sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
+                languagePair: languagePair
             )
         } }
 

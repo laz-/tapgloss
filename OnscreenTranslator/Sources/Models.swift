@@ -31,6 +31,8 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
     /// App that was in front when the screenshot was taken (supplied by the
     /// Shortcut; nil for older records and for manual in-app runs).
     let sourceApp: String?
+    /// e.g. "KO→EN": detected source language and the target language.
+    let languagePair: String?
 
     init(
         id: UUID = UUID(),
@@ -39,7 +41,8 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
         sourceImageName: String,
         outputImageName: String,
         recognizedCount: Int,
-        sourceApp: String? = nil
+        sourceApp: String? = nil,
+        languagePair: String? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -48,6 +51,7 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
         self.outputImageName = outputImageName
         self.recognizedCount = recognizedCount
         self.sourceApp = sourceApp
+        self.languagePair = languagePair
     }
 }
 

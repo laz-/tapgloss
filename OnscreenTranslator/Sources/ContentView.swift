@@ -322,6 +322,11 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Shortcut setup") {
+                    Text("1. Get Current App\n2. Take Screenshot\n3. Translate Current Screenshot (Screenshot = the screenshot, Source App = Current App)\n4. Show in Quick Look\n\nThen Settings → Action Button → Shortcut.")
+                        .font(.callout)
+                    Link("Open Shortcuts", destination: URL(string: "shortcuts://create-shortcut")!)
+                }
                 Section("History") {
                     Toggle("Save Shortcut runs to History", isOn: $settings.saveShortcutRunsToHistory)
                     Text("Keeps the original and translated image in this app's private storage (not Photos). Clear them any time from the History tab.")
@@ -482,12 +487,13 @@ private struct HistoryView: View {
                         }
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(record.targetLanguage)
+                            Text([
+                                record.sourceApp,
+                                record.createdAt.formatted(date: .abbreviated, time: .shortened),
+                                record.languagePair ?? "→ \(record.targetLanguage)"
+                            ].compactMap { $0 }.joined(separator: " · "))
                                 .font(.headline)
-                            Text(([record.sourceApp].compactMap { $0 } + [
-                                "\(record.recognizedCount) text regions",
-                                record.createdAt.formatted(date: .abbreviated, time: .shortened)
-                            ]).joined(separator: " · "))
+                            Text("\(record.recognizedCount) text regions")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

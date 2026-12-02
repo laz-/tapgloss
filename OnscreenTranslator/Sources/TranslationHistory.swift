@@ -12,7 +12,7 @@ final class TranslationHistory: ObservableObject {
         load()
     }
 
-    func add(outputImage: UIImage, sourceImage: UIImage, targetLanguage: String, recognizedCount: Int, sourceApp: String? = nil) throws {
+    func add(outputImage: UIImage, sourceImage: UIImage, targetLanguage: String, recognizedCount: Int, sourceApp: String? = nil, languagePair: String? = nil) throws {
         let id = UUID()
         let sourceName = "\(id.uuidString)-source.png"
         let outputName = "\(id.uuidString)-translated.png"
@@ -25,7 +25,8 @@ final class TranslationHistory: ObservableObject {
             sourceImageName: sourceName,
             outputImageName: outputName,
             recognizedCount: recognizedCount,
-            sourceApp: sourceApp
+            sourceApp: sourceApp,
+            languagePair: languagePair
         )
         records.insert(record, at: 0)
         persist()
