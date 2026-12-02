@@ -13,6 +13,9 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     @Parameter(title: "Target Language", description: "Override the app's default target language. Leave blank to use Settings.")
     var targetLanguage: String?
 
+    @Parameter(title: "Source App", description: "App that was in front when the screenshot was taken. Pass the result of Get Current App (run before Take Screenshot). Shown in History.")
+    var sourceApp: String?
+
     func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         guard let image = UIImage(data: screenshot.data) else {
             throw TranslationError.unreadableImage
@@ -44,7 +47,8 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
                 outputImage: output.image,
                 sourceImage: image,
                 targetLanguage: settings.targetLanguage,
-                recognizedCount: output.boxes.count
+                recognizedCount: output.boxes.count,
+                sourceApp: sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
             )
         } }
 
@@ -91,4 +95,8 @@ struct OnscreenTranslatorShortcuts: AppShortcutsProvider {
             systemImageName: "text.viewfinder"
         )
     }
+}
+
+private extension String {
+    var nilIfEmpty: String? { isEmpty ? nil : self }
 }

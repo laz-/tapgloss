@@ -467,6 +467,7 @@ private struct OCRLanguagesPicker: View {
 private struct HistoryView: View {
     @EnvironmentObject private var history: TranslationHistory
     @State private var confirmClear = false
+    @State private var sizeText = ""
 
     var body: some View {
         NavigationStack {
@@ -483,7 +484,10 @@ private struct HistoryView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(record.targetLanguage)
                                 .font(.headline)
-                            Text("\(record.recognizedCount) text regions · \(record.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                            Text(([record.sourceApp].compactMap { $0 } + [
+                                "\(record.recognizedCount) text regions",
+                                record.createdAt.formatted(date: .abbreviated, time: .shortened)
+                            ]).joined(separator: " · "))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -497,10 +501,23 @@ private struct HistoryView: View {
                 }
             }
             .toolbar {
-                Button("Clear All") {
-                    confirmClear = true
+                ToolbarItem(placement: .topBarTrailing) {
+                    HStack(spacing: 10) {
+                        if !history.records.isEmpty {
+                            Text(sizeText)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        Button("Clear All") {
+                            confirmClear = true
+                        }
+                        .disabled(history.records.isEmpty)
+                    }
                 }
-                .disabled(history.records.isEmpty)
+            }
+            .task(id: history.records.count) {
+                let bytes = await Task.detached { ImageStorage.totalBytes() }.value
+                sizeText = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
             }
             .confirmationDialog("Clear all history?", isPresented: $confirmClear, titleVisibility: .visible) {
                 Button("Clear All", role: .destructive) { history.clear() }

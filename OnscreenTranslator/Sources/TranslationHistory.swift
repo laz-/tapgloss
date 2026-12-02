@@ -12,7 +12,7 @@ final class TranslationHistory: ObservableObject {
         load()
     }
 
-    func add(outputImage: UIImage, sourceImage: UIImage, targetLanguage: String, recognizedCount: Int) throws {
+    func add(outputImage: UIImage, sourceImage: UIImage, targetLanguage: String, recognizedCount: Int, sourceApp: String? = nil) throws {
         let id = UUID()
         let sourceName = "\(id.uuidString)-source.png"
         let outputName = "\(id.uuidString)-translated.png"
@@ -24,7 +24,8 @@ final class TranslationHistory: ObservableObject {
             targetLanguage: targetLanguage,
             sourceImageName: sourceName,
             outputImageName: outputName,
-            recognizedCount: recognizedCount
+            recognizedCount: recognizedCount,
+            sourceApp: sourceApp
         )
         records.insert(record, at: 0)
         persist()
@@ -76,6 +77,17 @@ final class TranslationHistory: ObservableObject {
 }
 
 enum ImageStorage {
+    /// Total bytes used by saved history images.
+    static func totalBytes() -> Int64 {
+        let keys: [URLResourceKey] = [.fileSizeKey]
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: directory, includingPropertiesForKeys: keys
+        ) else { return 0 }
+        return files.reduce(into: Int64(0)) { total, url in
+            total += Int64((try? url.resourceValues(forKeys: Set(keys)).fileSize) ?? 0)
+        }
+    }
+
     static func save(_ image: UIImage, name: String) throws {
         guard let data = image.pngData() else {
             throw TranslationError.unreadableImage
