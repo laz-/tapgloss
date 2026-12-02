@@ -38,14 +38,15 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         }
 
         // Keep a copy in the app's private History (app Documents, not Photos).
-        await MainActor.run {
+        let saveHistory = UserDefaults.standard.object(forKey: Keys.saveShortcutRunsToHistory) as? Bool ?? true
+        if saveHistory { await MainActor.run {
             try? TranslationHistory.shared.add(
                 outputImage: output.image,
                 sourceImage: image,
                 targetLanguage: settings.targetLanguage,
                 recognizedCount: output.boxes.count
             )
-        }
+        } }
 
         let file = IntentFile(data: data, filename: "translated-screenshot.png", type: .png)
         return .result(value: file)

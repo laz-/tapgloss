@@ -322,6 +322,12 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("History") {
+                    Toggle("Save Shortcut runs to History", isOn: $settings.saveShortcutRunsToHistory)
+                    Text("Keeps the original and translated image in this app's private storage (not Photos). Clear them any time from the History tab.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 Section("Translation") {
                     Picker("Target language", selection: targetLanguageBinding) {
                         ForEach(SupportedLanguage.all) { language in

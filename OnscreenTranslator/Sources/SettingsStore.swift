@@ -31,6 +31,10 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(preferOnDeviceTranslation, forKey: Keys.preferOnDeviceTranslation) }
     }
 
+    @Published var saveShortcutRunsToHistory: Bool {
+        didSet { UserDefaults.standard.set(saveShortcutRunsToHistory, forKey: Keys.saveShortcutRunsToHistory) }
+    }
+
     @Published var understoodLanguages: String {
         didSet { UserDefaults.standard.set(understoodLanguages, forKey: Keys.understoodLanguages) }
     }
@@ -44,6 +48,7 @@ final class SettingsStore: ObservableObject {
         apiKey = KeychainStore.read(service: Keys.service, account: Keys.apiKey) ?? Self.bundledAPIKey() ?? ""
         let storedPreference = UserDefaults.standard.object(forKey: Keys.preferOnDeviceTranslation) as? Bool
         preferOnDeviceTranslation = storedPreference ?? true
+        saveShortcutRunsToHistory = UserDefaults.standard.object(forKey: Keys.saveShortcutRunsToHistory) as? Bool ?? true
         let storedUnderstood = UserDefaults.standard.string(forKey: Keys.understoodLanguages)
         understoodLanguages = storedUnderstood ?? (UserDefaults.standard.string(forKey: Keys.targetLanguageCode) ?? "en")
     }
@@ -126,4 +131,5 @@ enum Keys {
     static let preferOnDeviceTranslation = "preferOnDeviceTranslation"
     static let understoodLanguages = "understoodLanguages"
     static let history = "translationHistory"
+    static let saveShortcutRunsToHistory = "saveShortcutRunsToHistory"
 }
