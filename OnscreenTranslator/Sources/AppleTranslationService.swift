@@ -48,6 +48,7 @@ struct AppleTranslationService {
         var output = texts
         var translatedAtLeastOne = false
         var unsupportedLanguages: [String] = []
+        var directFailures: [String] = []
         let availability = LanguageAvailability()
         let target = Locale.Language(identifier: targetLanguageCode)
 
@@ -75,8 +76,14 @@ struct AppleTranslationService {
             // can run this fully in the background.
             var direct: [TranslationSession.Response]?
             if #available(iOS 26.0, *), status == .installed {
-                let session = TranslationSession(installedSource: source, target: target)
-                direct = try? await session.translations(from: requests)
+                for attempt in 1...2 {
+                    do {
+                        direct = try await Self.directTranslate(source: source, target: target, requests: requests)
+                        break
+                    } catch {
+                        directFailures.append("\(sourceCode) attempt \(attempt): \(error.localizedDescription)")
+                    }
+                }
             }
 
             let responses: [TranslationSession.Response]
@@ -107,10 +114,34 @@ struct AppleTranslationService {
             throw TranslationError.appleLanguageUnavailable(
                 unsupportedLanguages.isEmpty
                     ? "Apple Translation produced no output."
-                    : "Apple Translation does not support: \(unsupportedLanguages.joined(separator: ", ")) → \(targetLanguageCode)."
+                    : "Apple Translation failed for: \(unsupportedLanguages.joined(separator: ", ")) → \(targetLanguageCode)."
+                        + (directFailures.isEmpty ? "" : " Background session: " + directFailures.joined(separator: "; "))
             )
         }
         return output
+    }
+
+    /// iOS 26+ standalone session with a hard timeout, so a stuck model load
+    /// surfaces as an error instead of hanging the Shortcut.
+    @available(iOS 26.0, *)
+    private static func directTranslate(
+        source: Locale.Language,
+        target: Locale.Language,
+        requests: [TranslationSession.Request]
+    ) async throws -> [TranslationSession.Response] {
+        try await withThrowingTaskGroup(of: [TranslationSession.Response].self) { group in
+            group.addTask {
+                let session = TranslationSession(installedSource: source, target: target)
+                return try await session.translations(from: requests)
+            }
+            group.addTask {
+                try await Task.sleep(nanoseconds: 20_000_000_000)
+                throw TranslationError.appleLanguageUnavailable("timed out after 20s")
+            }
+            let result = try await group.next()!
+            group.cancelAll()
+            return result
+        }
     }
 
     // MARK: - Session batch
