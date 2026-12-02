@@ -70,16 +70,29 @@ struct AppleTranslationService {
                 TranslationSession.Request(sourceText: texts[index], clientIdentifier: String(index))
             }
 
+            // iOS 26+: an installed pair can be translated with a standalone
+            // session — no foreground app / SwiftUI host needed, so Shortcuts
+            // can run this fully in the background.
+            var direct: [TranslationSession.Response]?
+            if #available(iOS 26.0, *), status == .installed {
+                let session = TranslationSession(installedSource: source, target: target)
+                direct = try? await session.translations(from: requests)
+            }
+
             let responses: [TranslationSession.Response]
-            do {
-                responses = try await runBatch(
-                    configuration: configuration,
-                    requests: requests,
-                    prepare: status == .supported
-                )
-            } catch {
-                unsupportedLanguages.append(sourceCode)
-                continue
+            if let direct {
+                responses = direct
+            } else {
+                do {
+                    responses = try await runBatch(
+                        configuration: configuration,
+                        requests: requests,
+                        prepare: status == .supported
+                    )
+                } catch {
+                    unsupportedLanguages.append(sourceCode)
+                    continue
+                }
             }
 
             for response in responses {

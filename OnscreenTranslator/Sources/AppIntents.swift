@@ -66,15 +66,6 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             skippedIndices: result.skipped
         )
         let rendered = UIImage(cgImage: renderedCG, scale: working.scale, orientation: working.imageOrientation)
-        DebugArchive.save(
-            source: working,
-            output: rendered,
-            boxes: boxes,
-            translations: result.translations,
-            skipped: result.skipped,
-            targetLanguage: settings.targetLanguage,
-            entryPoint: "shortcut"
-        )
         return TranslationOutput(
             image: rendered,
             boxes: boxes,
