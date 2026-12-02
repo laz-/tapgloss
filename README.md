@@ -180,8 +180,8 @@ Onscreen Translator is available under the [MIT License](LICENSE).
 
 ## One-tap setup (this fork)
 
-1. Sideload the `ipa` artifact from the latest GitHub Actions run.
-2. Shortcuts → New Shortcut, add: **Take Screenshot**, then **Translate Screen** (pass the screenshot in).
+1. Sideload the `ipa` artifact from the latest GitHub Actions run (SideStore/iloader).
+2. Shortcuts → New Shortcut, add: **Take Screenshot**, **Translate Current Screenshot** (pass the screenshot in), **Show in Quick Look**.
 3. Settings → Action Button → Shortcut → pick it.
 
-Translate Screen shows the result full screen with **Save** / **Done**. Nothing is stored unless you tap Save.
+Translation runs in the background (iOS 26+, language pair installed). Quick Look's Done returns you to the app you were in; its share sheet can save the image. After updating the app, force-quit it once.
