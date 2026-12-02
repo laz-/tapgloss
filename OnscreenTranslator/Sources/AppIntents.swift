@@ -84,6 +84,30 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     }
 }
 
+/// One-tap flow: opens the app, shows the translated screenshot full screen
+/// with Save / Done. Nothing is stored unless the user taps Save.
+struct TranslateScreenIntent: AppIntent {
+    static let title: LocalizedStringResource = "Translate Screen"
+    static let description = IntentDescription("Translate a screenshot and show it with Save and Done buttons.")
+    static let openAppWhenRun = true
+
+    @Parameter(title: "Screenshot", description: "The screenshot to translate.")
+    var screenshot: IntentFile
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        let model = QuickResult.shared
+        model.state = .working
+        do {
+            let image = try await QuickTranslate.run(data: screenshot.data)
+            model.state = .done(image)
+        } catch {
+            model.state = .failed(error.localizedDescription)
+        }
+        return .result()
+    }
+}
+
 struct OnscreenTranslatorShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -94,6 +118,14 @@ struct OnscreenTranslatorShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Translate Screenshot",
             systemImageName: "text.viewfinder"
+        )
+        AppShortcut(
+            intent: TranslateScreenIntent(),
+            phrases: [
+                "Show translated screen with \(.applicationName)"
+            ],
+            shortTitle: "Translate Screen",
+            systemImageName: "character.bubble"
         )
     }
 }

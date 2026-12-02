@@ -1,0 +1,45 @@
+name: build
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Unit tests (simulator)
+        shell: bash
+        run: |
+          xcodebuild test -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
+
+      - name: Build unsigned IPA
+        shell: bash
+        run: |
+          xcodebuild build -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
+            -sdk iphoneos -configuration Release -derivedDataPath build-device \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | tail -40
+          mkdir Payload
+          cp -R build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app Payload/
+          zip -qr OnscreenTranslator.ipa Payload
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ipa
+          path: OnscreenTranslator.ipa
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            test.log
+            build.log
