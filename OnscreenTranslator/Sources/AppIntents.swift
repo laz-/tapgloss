@@ -13,7 +13,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     @Parameter(title: "Target Language", description: "Override the app's default target language. Leave blank to use Settings.")
     var targetLanguage: String?
 
-    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
         guard let image = UIImage(data: screenshot.data) else {
             throw TranslationError.unreadableImage
         }
@@ -38,14 +38,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         }
 
         let file = IntentFile(data: data, filename: "translated-screenshot.png", type: .png)
-        var dialog = "Translated \(output.boxes.count) text regions to \(settings.targetLanguage)."
-        if let note = output.partialFailureNote {
-            dialog += " " + note
-        }
-        return .result(
-            value: file,
-            dialog: IntentDialog(stringLiteral: dialog)
-        )
+        return .result(value: file)
     }
 
     private func processShortcutImage(_ image: UIImage, settings: AppSettings) async throws -> TranslationOutput {
