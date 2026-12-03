@@ -24,12 +24,12 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
 
-      - name: Run language filter tests
+      - name: Run pure-logic tests
         shell: bash
         run: |
           xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
-            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
+            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests -only-testing:OnscreenTranslatorTests/TranscriptTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
 
       - name: Screenshot the main screen
         continue-on-error: true

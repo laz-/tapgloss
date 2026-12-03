@@ -193,7 +193,9 @@ private struct TranslateView: View {
                 outputImage: image,
                 sourceImage: working,
                 targetLanguage: settingsSnapshot.targetLanguage,
-                recognizedCount: boxes.count
+                recognizedCount: boxes.count,
+                translatedText: Transcript.make(rects: boxes.map(\.rect), texts: result.translations),
+                originalText: Transcript.make(rects: boxes.map(\.rect), texts: boxes.map(\.text))
             )
             if let note = result.note {
                 errorMessage = note

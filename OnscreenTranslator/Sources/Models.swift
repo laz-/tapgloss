@@ -33,6 +33,10 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
     let sourceApp: String?
     /// e.g. "KO→EN": detected source language and the target language.
     let languagePair: String?
+    /// Screen text in reading order, after and before translation (nil for
+    /// older records).
+    let translatedText: String?
+    let originalText: String?
 
     init(
         id: UUID = UUID(),
@@ -42,7 +46,9 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
         outputImageName: String,
         recognizedCount: Int,
         sourceApp: String? = nil,
-        languagePair: String? = nil
+        languagePair: String? = nil,
+        translatedText: String? = nil,
+        originalText: String? = nil
     ) {
         self.id = id
         self.createdAt = createdAt
@@ -52,6 +58,8 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
         self.recognizedCount = recognizedCount
         self.sourceApp = sourceApp
         self.languagePair = languagePair
+        self.translatedText = translatedText
+        self.originalText = originalText
     }
 }
 

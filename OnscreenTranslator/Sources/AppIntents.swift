@@ -57,7 +57,9 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
                 targetLanguage: settings.targetLanguage,
                 recognizedCount: output.boxes.count,
                 sourceApp: sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
-                languagePair: languagePair
+                languagePair: languagePair,
+                translatedText: Transcript.make(rects: output.boxes.map(\.rect), texts: output.translations),
+                originalText: Transcript.make(rects: output.boxes.map(\.rect), texts: output.boxes.map(\.text))
             )
         } }
 

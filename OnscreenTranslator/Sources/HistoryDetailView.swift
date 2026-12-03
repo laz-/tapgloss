@@ -1,15 +1,18 @@
 import Photos
 import SwiftUI
 import UIKit
+import VisionKit
 
 /// Full-screen view of one History entry: flip between the translation and the
-/// original (zoom and scroll position are kept), share it, or save it to Photos.
+/// original (zoom and scroll position are kept), copy the text, share, or save
+/// the image to Photos.
 struct HistoryDetailView: View {
     let record: TranslationRecord
 
     private enum Version: String, CaseIterable {
         case translated = "Translated"
         case original = "Original"
+        case text = "Text"
     }
 
     @State private var version = Version.translated
@@ -17,6 +20,7 @@ struct HistoryDetailView: View {
     @State private var original: UIImage?
     @State private var loaded = false
     @State private var saveMessage: String?
+    @State private var copied: String?
 
     private var imageName: String {
         version == .translated ? record.outputImageName : record.sourceImageName
@@ -34,7 +38,9 @@ struct HistoryDetailView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal)
 
-            if let image {
+            if version == .text {
+                textPane
+            } else if let image {
                 ZoomableImage(image: image)
             } else if loaded {
                 ContentUnavailableView("Image Missing", systemImage: "photo")
@@ -47,7 +53,11 @@ struct HistoryDetailView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
-                if let image {
+                if version == .text {
+                    if let text = record.translatedText {
+                        ShareLink(item: text)
+                    }
+                } else if let image {
                     ShareLink(item: ImageStorage.url(for: imageName))
                     Button {
                         Task { saveMessage = await PhotoSaver.save(image) }
@@ -68,6 +78,56 @@ struct HistoryDetailView: View {
             original = ImageStorage.load(name: record.sourceImageName)
             loaded = true
         }
+    }
+
+    @ViewBuilder
+    private var textPane: some View {
+        if let translatedText = record.translatedText, let originalText = record.originalText {
+            VStack(spacing: 12) {
+                SelectableText(text: translatedText + "\n\n— Original —\n\n" + originalText)
+                HStack {
+                    copyButton("Copy translation", translatedText)
+                    copyButton("Copy original", originalText)
+                }
+                .padding([.horizontal, .bottom])
+            }
+        } else {
+            ContentUnavailableView("No Text Saved", systemImage: "text.alignleft",
+                                   description: Text("Entries made before this version only have images."))
+        }
+    }
+
+    private func copyButton(_ title: String, _ value: String) -> some View {
+        Button {
+            UIPasteboard.general.string = value
+            copied = title
+        } label: {
+            Label(copied == title ? "Copied" : title,
+                  systemImage: copied == title ? "checkmark" : "doc.on.doc")
+                .font(.subheadline)
+                .frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+    }
+}
+
+/// SwiftUI's textSelection can only copy a whole Text; UITextView allows ranges.
+private struct SelectableText: UIViewRepresentable {
+    let text: String
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView()
+        view.isEditable = false
+        view.backgroundColor = .clear
+        view.font = .preferredFont(forTextStyle: .body)
+        view.adjustsFontForContentSizeCategory = true
+        view.textColor = .label
+        view.textContainerInset = UIEdgeInsets(top: 8, left: 12, bottom: 8, right: 12)
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        if view.text != text { view.text = text }
     }
 }
 
@@ -98,13 +158,16 @@ private struct ZoomableImage: UIViewRepresentable {
     }
 
     func updateUIView(_ view: ZoomScrollView, context: Context) {
-        view.imageView.image = image
+        view.show(image)
     }
 }
 
 private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
     let imageView = UIImageView()
     private var laidOutSize = CGSize.zero
+    private let liveText = ImageAnalysisInteraction()
+    private let analyzer = ImageAnalyzer()
+    private var analysisTask: Task<Void, Never>?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -114,6 +177,8 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
         showsVerticalScrollIndicator = false
         showsHorizontalScrollIndicator = false
         imageView.contentMode = .scaleAspectFit
+        imageView.isUserInteractionEnabled = true
+        imageView.addInteraction(liveText)
         addSubview(imageView)
 
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom))
@@ -124,6 +189,33 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) is not supported")
+    }
+
+    /// Displays `image` and offers Live Text (select and copy) on it.
+    func show(_ image: UIImage) {
+        guard imageView.image !== image else { return }
+        imageView.image = image
+        analysisTask?.cancel()
+        liveText.analysis = nil
+        liveText.preferredInteractionTypes = []
+        guard ImageAnalyzer.isSupported else { return }
+        analysisTask = Task { [weak self, analyzer] in
+            var configuration = ImageAnalyzer.Configuration([.text])
+            configuration.locales = ["ko-KR", "en-US"]
+            let analysis = try? await analyzer.analyze(image, configuration: configuration)
+            guard let self, !Task.isCancelled else { return }
+            self.liveText.analysis = analysis
+            self.liveText.preferredInteractionTypes = .automatic
+        }
+    }
+
+    /// Leave double taps on recognized text to Live Text (word selection).
+    override func gestureRecognizerShouldBegin(_ gesture: UIGestureRecognizer) -> Bool {
+        if let tap = gesture as? UITapGestureRecognizer, tap.numberOfTapsRequired == 2,
+           liveText.hasText(at: gesture.location(in: imageView)) {
+            return false
+        }
+        return super.gestureRecognizerShouldBegin(gesture)
     }
 
     override func layoutSubviews() {
