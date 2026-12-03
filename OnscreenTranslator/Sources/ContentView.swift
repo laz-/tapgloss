@@ -227,7 +227,7 @@ private struct TranslateView: View {
 
 /// Collapsible how-to for wiring the app to the Action Button.
 private struct ShortcutSetupCard: View {
-    @AppStorage("showShortcutSetup") private var isExpanded = true
+    @AppStorage("showShortcutSetup") private var isExpanded = false
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
@@ -257,7 +257,7 @@ private struct ShortcutSetupCard: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 12)
         } label: {
-            Text("Shortcut setup")
+            Text("Shortcut?")
                 .font(.headline)
                 .foregroundStyle(.primary)
         }
