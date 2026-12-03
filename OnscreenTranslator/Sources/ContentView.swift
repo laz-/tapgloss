@@ -48,7 +48,7 @@ private struct TranslateView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    instructions
+                    ShortcutSetupCard()
 
                     PhotosPicker(selection: $selectedItem, matching: .images) {
                         Label("Choose Screenshot", systemImage: "photo.on.rectangle")
@@ -125,32 +125,6 @@ private struct TranslateView: View {
             try? await Task.sleep(nanoseconds: 1_500_000_000)
             withAnimation { savedToPhotosToast = false }
         }
-    }
-
-    private var instructions: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("One-tap translation from any app")
-                .font(.headline)
-            Text("""
-            1. Open Shortcuts → + → add these actions in order:
-                • Get Current App
-                • Take Screenshot
-                • Translate Current Screenshot (from this app): Screenshot = the screenshot, Source App = Current App
-                • Show in Quick Look
-            2. Bind the Shortcut to a trigger:
-                • Action Button (iPhone 15 Pro and later) — Settings → Action Button → Shortcut
-                • Back Tap (any iPhone) — Settings → Accessibility → Touch → Back Tap
-            3. In any app, trigger it — the translated screenshot pops up over the current screen.
-            """)
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            Link("Open Shortcuts", destination: URL(string: "shortcuts://create-shortcut")!)
-                .font(.callout.weight(.semibold))
-        }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(.thinMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
     private func loadImage(from item: PhotosPickerItem?) async {
@@ -247,6 +221,66 @@ private struct TranslateView: View {
             return "Translation request failed: \(message.prefix(200))"
         default:
             return error.localizedDescription
+        }
+    }
+}
+
+/// Collapsible how-to for wiring the app to the Action Button.
+private struct ShortcutSetupCard: View {
+    @AppStorage("showShortcutSetup") private var isExpanded = true
+
+    var body: some View {
+        DisclosureGroup(isExpanded: $isExpanded) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text("Create a shortcut with these actions, in order:")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+
+                step("app.badge", "Get Current App")
+                step("camera.viewfinder", "Take Screenshot")
+                step("character.bubble", "Translate Current Screenshot",
+                     detail: "Source App: Current App")
+                step("eye", "Show in Quick Look")
+
+                Divider()
+
+                Text("Then assign it in Settings → Action Button, or Accessibility → Touch → Back Tap.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+
+                Link(destination: URL(string: "shortcuts://create-shortcut")!) {
+                    Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.bordered)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, 12)
+        } label: {
+            Text("Shortcut setup")
+                .font(.headline)
+                .foregroundStyle(.primary)
+        }
+        .padding()
+        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+    }
+
+    private func step(_ icon: String, _ title: String, detail: String? = nil) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.body)
+                .foregroundStyle(.tint)
+                .frame(width: 36, height: 36)
+                .background(Color.accentColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.medium))
+                if let detail {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
         }
     }
 }
