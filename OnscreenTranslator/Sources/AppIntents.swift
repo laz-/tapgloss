@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 
 struct TranslateCurrentScreenshotIntent: AppIntent {
     static let title: LocalizedStringResource = "Translate Current Screenshot"
-    static let description = IntentDescription("Recognize text in a screenshot, translate it, and return a translated PNG.")
+    static let description = IntentDescription("Recognize text in a screenshot, translate it, and return the translated PNG, optionally followed by the original.")
     static let openAppWhenRun = false
 
     @Parameter(title: "Screenshot", description: "The image to translate.")
@@ -16,7 +16,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     @Parameter(title: "Source App", description: "App that was in front when the screenshot was taken. Pass the result of Get Current App (run before Take Screenshot). Shown in History.")
     var sourceApp: String?
 
-    func perform() async throws -> some IntentResult & ReturnsValue<IntentFile> {
+    func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
         guard let image = UIImage(data: screenshot.data) else {
             throw TranslationError.unreadableImage
         }
@@ -61,8 +61,13 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             )
         } }
 
-        let file = IntentFile(data: data, filename: "translated-screenshot.png", type: .png)
-        return .result(value: file)
+        // Translation first, so Quick Look opens on it; swipe for the original.
+        var files = [IntentFile(data: data, filename: "translated-screenshot.png", type: .png)]
+        let includeOriginal = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
+        if includeOriginal, let originalData = image.pngData() {
+            files.append(IntentFile(data: originalData, filename: "original-screenshot.png", type: .png))
+        }
+        return .result(value: files)
     }
 
     private func processShortcutImage(_ image: UIImage, settings: AppSettings) async throws -> TranslationOutput {

@@ -240,7 +240,8 @@ private struct ShortcutSetupCard: View {
                 step("camera.viewfinder", "Take Screenshot")
                 step("character.bubble", "Translate Current Screenshot",
                      detail: "Source App: Current App")
-                step("eye", "Show in Quick Look")
+                step("eye", "Show in Quick Look",
+                     detail: "Swipe to compare with the original")
 
                 Divider()
 
@@ -359,6 +360,12 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section("Shortcut result") {
+                    Toggle("Include original screenshot", isOn: $settings.includeOriginalInResult)
+                    Text("Returns the original after the translation, so you can swipe between them in Quick Look.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
                 Section("History") {
                     Toggle("Save Shortcut runs to History", isOn: $settings.saveShortcutRunsToHistory)
                     Text("Keeps the original and translated image in this app's private storage (not Photos). Clear them any time from the History tab.")
@@ -511,12 +518,7 @@ private struct HistoryView: View {
             List {
                 ForEach(history.records) { record in
                     NavigationLink {
-                        if let image = history.outputImage(for: record) {
-                            PreviewImage(title: record.targetLanguage, image: image)
-                                .padding()
-                        } else {
-                            ContentUnavailableView("Image Missing", systemImage: "photo")
-                        }
+                        HistoryDetailView(record: record)
                     } label: {
                         VStack(alignment: .leading, spacing: 4) {
                             Text([

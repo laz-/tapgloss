@@ -184,4 +184,6 @@ Onscreen Translator is available under the [MIT License](LICENSE).
 2. Shortcuts → New Shortcut, add: **Get Current App**, **Take Screenshot**, **Translate Current Screenshot** (Screenshot = the screenshot, Source App = Current App), **Show in Quick Look**.
 3. Settings → Action Button → Shortcut → pick it.
 
+In Quick Look, swipe to compare the translation with the original (Settings → Include original screenshot). History entries open in a zoomable viewer with Original/Translated, Share and Save to Photos.
+
 Translation runs in the background (iOS 26+, language pair installed). Quick Look's Done returns you to the app you were in; its share sheet can save the image. After updating the app, force-quit it once.

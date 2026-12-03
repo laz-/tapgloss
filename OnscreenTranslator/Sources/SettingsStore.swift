@@ -35,6 +35,10 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(saveShortcutRunsToHistory, forKey: Keys.saveShortcutRunsToHistory) }
     }
 
+    @Published var includeOriginalInResult: Bool {
+        didSet { UserDefaults.standard.set(includeOriginalInResult, forKey: Keys.includeOriginalInResult) }
+    }
+
     @Published var understoodLanguages: String {
         didSet { UserDefaults.standard.set(understoodLanguages, forKey: Keys.understoodLanguages) }
     }
@@ -49,6 +53,7 @@ final class SettingsStore: ObservableObject {
         let storedPreference = UserDefaults.standard.object(forKey: Keys.preferOnDeviceTranslation) as? Bool
         preferOnDeviceTranslation = storedPreference ?? true
         saveShortcutRunsToHistory = UserDefaults.standard.object(forKey: Keys.saveShortcutRunsToHistory) as? Bool ?? true
+        includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
         let storedUnderstood = UserDefaults.standard.string(forKey: Keys.understoodLanguages)
         understoodLanguages = storedUnderstood ?? (UserDefaults.standard.string(forKey: Keys.targetLanguageCode) ?? "en")
     }
@@ -132,4 +137,5 @@ enum Keys {
     static let understoodLanguages = "understoodLanguages"
     static let history = "translationHistory"
     static let saveShortcutRunsToHistory = "saveShortcutRunsToHistory"
+    static let includeOriginalInResult = "includeOriginalInResult"
 }
