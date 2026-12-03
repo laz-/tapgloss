@@ -132,10 +132,11 @@ private struct TranslateView: View {
             Text("One-tap translation from any app")
                 .font(.headline)
             Text("""
-            1. Open Shortcuts → + → Add three actions:
+            1. Open Shortcuts → + → add these actions in order:
+                • Get Current App
                 • Take Screenshot
-                • Translate Current Screenshot (from this app)
-                • Quick Look
+                • Translate Current Screenshot (from this app): Screenshot = the screenshot, Source App = Current App
+                • Show in Quick Look
             2. Bind the Shortcut to a trigger:
                 • Action Button (iPhone 15 Pro and later) — Settings → Action Button → Shortcut
                 • Back Tap (any iPhone) — Settings → Accessibility → Touch → Back Tap
@@ -143,6 +144,8 @@ private struct TranslateView: View {
             """)
                 .font(.callout)
                 .foregroundStyle(.secondary)
+            Link("Open Shortcuts", destination: URL(string: "shortcuts://create-shortcut")!)
+                .font(.callout.weight(.semibold))
         }
         .padding()
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -322,11 +325,6 @@ private struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                Section("Shortcut setup") {
-                    Text("1. Get Current App\n2. Take Screenshot\n3. Translate Current Screenshot (Screenshot = the screenshot, Source App = Current App)\n4. Show in Quick Look\n\nThen Settings → Action Button → Shortcut.")
-                        .font(.callout)
-                    Link("Open Shortcuts", destination: URL(string: "shortcuts://create-shortcut")!)
-                }
                 Section("History") {
                     Toggle("Save Shortcut runs to History", isOn: $settings.saveShortcutRunsToHistory)
                     Text("Keeps the original and translated image in this app's private storage (not Photos). Clear them any time from the History tab.")
