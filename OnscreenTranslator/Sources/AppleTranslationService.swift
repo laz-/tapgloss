@@ -1,18 +1,31 @@
 import Foundation
 import Translation
+import UIKit
 
 @available(iOS 18.0, *)
 @MainActor
 struct AppleTranslationService {
+    /// Waits between on-device attempts. When iOS has just started its
+    /// translation service, installed languages can briefly report as still
+    /// downloading (TranslationErrorDomain 16), and it clears within a second.
+    private static let retryDelays: [Double] = [0.5, 1, 2, 4]
+
+    /// The `.translationTask` host only works while the app is on screen.
+    private var canUseHost: Bool {
+        UIApplication.shared.applicationState != .background
+    }
+
     /// Translate the texts the caller has already decided need translating.
     /// Texts are grouped by detected source language so a screenshot with
     /// Thai + Japanese + English all gets translated correctly. Each language
     /// group runs its own `TranslationSession`; texts whose source language
-    /// is unsupported are returned unchanged.
+    /// is unsupported are returned unchanged. `deadline` is set for Shortcut
+    /// runs, which iOS stops after 30 seconds.
     func translate(
         _ texts: [String],
         targetLanguageCode: String,
-        allowedSourceLanguages: [String] = []
+        allowedSourceLanguages: [String] = [],
+        deadline: Date? = nil
     ) async throws -> [String] {
         let targetBase = LanguageDetector.baseCode(targetLanguageCode)
         // Detect each text's source language and skip those that already match
@@ -74,32 +87,46 @@ struct AppleTranslationService {
             // iOS 26+: an installed pair can be translated with a standalone
             // session — no foreground app / SwiftUI host needed, so Shortcuts
             // can run this fully in the background.
-            var direct: [TranslationSession.Response]?
-            if #available(iOS 26.0, *), status == .installed {
-                for attempt in 1...2 {
-                    do {
-                        direct = try await Self.directTranslate(source: source, target: target, requests: requests)
-                        break
-                    } catch {
-                        directFailures.append("\(sourceCode) attempt \(attempt): \(error.localizedDescription)")
+            var responses: [TranslationSession.Response]?
+            if #available(iOS 26.0, *), status == .installed || !canUseHost {
+                let limit = deadline ?? Date().addingTimeInterval(40)
+                do {
+                    responses = try await retrying(delays: Self.retryDelays, until: limit) {
+                        // Check again each time: the same startup glitch can
+                        // make an installed pair look like a missing one.
+                        guard await availability.status(from: source, to: target) == .installed else {
+                            throw TranslationError.appleLanguageUnavailable(
+                                "the languages aren't downloaded yet. Open the app and translate one screenshot to download them."
+                            )
+                        }
+                        return try await Self.directTranslate(
+                            source: source,
+                            target: target,
+                            requests: requests,
+                            timeLimit: min(20, limit.timeIntervalSinceNow)
+                        )
                     }
+                } catch {
+                    directFailures.append("\(sourceCode): \(error.localizedDescription)")
                 }
             }
 
-            let responses: [TranslationSession.Response]
-            if let direct {
-                responses = direct
-            } else {
-                do {
-                    responses = try await runBatch(
-                        configuration: configuration,
-                        requests: requests,
-                        prepare: status == .supported
-                    )
-                } catch {
-                    unsupportedLanguages.append(sourceCode)
-                    continue
-                }
+            if responses == nil, canUseHost {
+                // Without a deadline the user is in the app and may be
+                // downloading the languages, so allow several minutes.
+                let prepare = status == .supported
+                let timeLimit = min(deadline?.timeIntervalSinceNow ?? .infinity, prepare ? 600 : 15)
+                responses = try? await runBatch(
+                    configuration: configuration,
+                    requests: requests,
+                    prepare: prepare,
+                    timeLimit: timeLimit
+                )
+            }
+
+            guard let responses else {
+                unsupportedLanguages.append(sourceCode)
+                continue
             }
 
             for response in responses {
@@ -127,20 +154,15 @@ struct AppleTranslationService {
     private static func directTranslate(
         source: Locale.Language,
         target: Locale.Language,
-        requests: [TranslationSession.Request]
+        requests: [TranslationSession.Request],
+        timeLimit: Double
     ) async throws -> [TranslationSession.Response] {
-        try await withThrowingTaskGroup(of: [TranslationSession.Response].self) { group in
-            group.addTask {
-                let session = TranslationSession(installedSource: source, target: target)
-                return try await session.translations(from: requests)
-            }
-            group.addTask {
-                try await Task.sleep(nanoseconds: 20_000_000_000)
-                throw TranslationError.appleLanguageUnavailable("timed out after 20s")
-            }
-            let result = try await group.next()!
-            group.cancelAll()
-            return result
+        try await withTimeLimit(
+            seconds: timeLimit,
+            onTimeout: { TranslationError.timedOut(timeLimit) }
+        ) {
+            let session = TranslationSession(installedSource: source, target: target)
+            return try await session.translations(from: requests)
         }
     }
 
@@ -154,25 +176,18 @@ struct AppleTranslationService {
     private func runBatch(
         configuration: TranslationSession.Configuration,
         requests: [TranslationSession.Request],
-        prepare: Bool
+        prepare: Bool,
+        timeLimit: Double
     ) async throws -> [TranslationSession.Response] {
-        try await withThrowingTaskGroup(of: [TranslationSession.Response].self) { group in
-            group.addTask { @MainActor in
-                try await AppleTranslationCoordinator.shared.translateBatch(
-                    configuration: configuration,
-                    requests: requests,
-                    prepare: prepare
-                )
-            }
-            group.addTask {
-                try await Task.sleep(nanoseconds: 15_000_000_000)
-                throw TranslationError.appleLanguageUnavailable(
-                    "Apple Translation did not respond within 15 seconds. Open the app to the foreground at least once so the host view is mounted."
-                )
-            }
-            let result = try await group.next()!
-            group.cancelAll()
-            return result
+        try await withTimeLimit(
+            seconds: timeLimit,
+            onTimeout: { TranslationError.timedOut(timeLimit) }
+        ) {
+            try await AppleTranslationCoordinator.shared.translateBatch(
+                configuration: configuration,
+                requests: requests,
+                prepare: prepare
+            )
         }
     }
 }

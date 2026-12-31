@@ -26,6 +26,7 @@ final class AppleTranslationCoordinator: ObservableObject {
     @Published fileprivate var configuration: TranslationSession.Configuration?
 
     fileprivate struct PendingJob {
+        let id: UUID
         let requests: [TranslationSession.Request]
         let prepare: Bool
         let continuation: CheckedContinuation<[TranslationSession.Response], Error>
@@ -37,21 +38,35 @@ final class AppleTranslationCoordinator: ObservableObject {
     /// Run a batch of translation requests through SwiftUI's `.translationTask`.
     /// Returns the framework's responses, or throws whatever the framework
     /// threw. Serialized — one batch at a time, which matches the way
-    /// `AppleTranslationService.translate` actually drives it.
+    /// `AppleTranslationService.translate` actually drives it. Cancelling
+    /// drops a job that SwiftUI hasn't picked up yet.
     func translateBatch(
         configuration: TranslationSession.Configuration,
         requests: [TranslationSession.Request],
         prepare: Bool
     ) async throws -> [TranslationSession.Response] {
-        try await withCheckedThrowingContinuation { cont in
-            pending = PendingJob(requests: requests, prepare: prepare, continuation: cont)
-            // Force a value change so SwiftUI re-fires `.translationTask` even
-            // when the new configuration is value-equal to the last one.
-            self.configuration = nil
-            DispatchQueue.main.async { [weak self] in
-                self?.configuration = configuration
+        let id = UUID()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { cont in
+                pending = PendingJob(id: id, requests: requests, prepare: prepare, continuation: cont)
+                // Force a value change so SwiftUI re-fires `.translationTask` even
+                // when the new configuration is value-equal to the last one.
+                self.configuration = nil
+                DispatchQueue.main.async { [weak self] in
+                    guard self?.pending?.id == id else { return }
+                    self?.configuration = configuration
+                }
             }
+        } onCancel: {
+            Task { @MainActor in self.cancelPendingJob(id: id) }
         }
+    }
+
+    private func cancelPendingJob(id: UUID) {
+        guard let job = pending, job.id == id else { return }
+        pending = nil
+        configuration = nil
+        job.continuation.resume(throwing: CancellationError())
     }
 
     fileprivate func runPendingJob(with session: TranslationSession) async {

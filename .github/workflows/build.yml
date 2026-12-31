@@ -29,7 +29,7 @@ jobs:
         run: |
           xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
-            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests -only-testing:OnscreenTranslatorTests/TranscriptTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
+            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests -only-testing:OnscreenTranslatorTests/TranscriptTests -only-testing:OnscreenTranslatorTests/TimeLimitTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
 
       - name: Screenshot the main screen
         continue-on-error: true

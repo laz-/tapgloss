@@ -47,10 +47,12 @@ enum BoxTranslator {
     /// "understood" list. Returns the full translation list aligned with
     /// `boxes` AND a diagnostic note if more than 20% of the attempted boxes
     /// came back unchanged in the source script.
+    /// `onDeviceDeadline` limits Apple Translation for Shortcut runs.
     @MainActor
     static func translate(
         boxes: [RecognizedTextBox],
-        settings: AppSettings
+        settings: AppSettings,
+        onDeviceDeadline: Date? = nil
     ) async throws -> (translations: [String], note: String?, skipped: Set<Int>) {
         let texts = boxes.map(\.text)
         let understood = settings.understoodLanguages.isEmpty
@@ -69,7 +71,12 @@ enum BoxTranslator {
         guard !toTranslate.isEmpty else { return (texts, nil, skipped) }
 
         let subset = toTranslate.map { texts[$0] }
-        let translated = try await translateSubset(subset, settings: settings, allowedDetectionLanguages: allowedDetectionLanguages)
+        let translated = try await translateSubset(
+            subset,
+            settings: settings,
+            allowedDetectionLanguages: allowedDetectionLanguages,
+            onDeviceDeadline: onDeviceDeadline
+        )
 
         var output = texts
         var unchangedCount = 0
@@ -93,19 +100,24 @@ enum BoxTranslator {
     private static func translateSubset(
         _ texts: [String],
         settings: AppSettings,
-        allowedDetectionLanguages: [String]
+        allowedDetectionLanguages: [String],
+        onDeviceDeadline: Date?
     ) async throws -> [String] {
+        var onDeviceError: Error?
         if settings.preferOnDeviceTranslation, #available(iOS 18.0, *) {
             do {
                 return try await AppleTranslationService().translate(
                     texts,
                     targetLanguageCode: settings.targetLanguageCode,
-                    allowedSourceLanguages: allowedDetectionLanguages
+                    allowedSourceLanguages: allowedDetectionLanguages,
+                    deadline: onDeviceDeadline
                 )
             } catch {
                 // Fall through to cloud fallback. Apple Translation may fail when:
                 // model not installed, user cancelled the download prompt, no active
                 // window for hosting, or the language pair is unsupported.
+                // Keep the reason: without an API key it is the real error.
+                onDeviceError = error
             }
         }
 
@@ -116,6 +128,7 @@ enum BoxTranslator {
                 settings: settings
             )
         } catch TranslationError.missingAPIKey {
+            if let onDeviceError { throw onDeviceError }
             throw TranslationError.requestFailed(
                 "Add a Gemini (or other OpenAI-compatible) API key in Settings to use the Shortcut, or enable on-device translation with the language pair installed."
             )

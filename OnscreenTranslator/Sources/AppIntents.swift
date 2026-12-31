@@ -7,6 +7,10 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     static let description = IntentDescription("Recognize text in a screenshot, translate it, and return the translated PNG, optionally followed by the original.")
     static let openAppWhenRun = false
 
+    private static let timeLimit: Double = 26
+    /// Leaves time for the cloud fallback when an API key is set.
+    private static let onDeviceTimeLimit: Double = 18
+
     @Parameter(title: "Screenshot", description: "The image to translate.")
     var screenshot: IntentFile
 
@@ -35,7 +39,20 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             )
         }
 
-        let output = try await processShortcutImage(image, settings: settings)
+        // iOS ends a background intent after 30 seconds, with an error that
+        // explains nothing. Stop just before that and say what happened.
+        let started = Date()
+        let runSettings = settings
+        let output = try await withTimeLimit(
+            seconds: Self.timeLimit,
+            onTimeout: { TranslationError.timedOut(Self.timeLimit) }
+        ) {
+            try await Self.processShortcutImage(
+                image,
+                settings: runSettings,
+                onDeviceDeadline: started.addingTimeInterval(Self.onDeviceTimeLimit)
+            )
+        }
         guard let data = output.image.pngData() else {
             throw TranslationError.unreadableImage
         }
@@ -72,7 +89,11 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         return .result(value: files)
     }
 
-    private func processShortcutImage(_ image: UIImage, settings: AppSettings) async throws -> TranslationOutput {
+    private static func processShortcutImage(
+        _ image: UIImage,
+        settings: AppSettings,
+        onDeviceDeadline: Date
+    ) async throws -> TranslationOutput {
         let working = ImageScaler.downscale(image)
         guard let workingCG = working.cgImage else {
             throw TranslationError.unreadableImage
@@ -82,7 +103,11 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             throw TranslationError.noTextFound
         }
 
-        let result = try await BoxTranslator.translate(boxes: boxes, settings: settings)
+        let result = try await BoxTranslator.translate(
+            boxes: boxes,
+            settings: settings,
+            onDeviceDeadline: onDeviceDeadline
+        )
         let renderedCG = try ScreenshotRenderer().render(
             source: workingCG,
             boxes: boxes,

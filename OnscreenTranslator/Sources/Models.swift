@@ -63,7 +63,7 @@ struct TranslationRecord: Identifiable, Codable, Sendable {
     }
 }
 
-enum TranslationError: LocalizedError {
+enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible {
     case missingImage
     case unreadableImage
     case noTextFound
@@ -92,5 +92,10 @@ enum TranslationError: LocalizedError {
         case .requestFailed(let message):
             message
         }
+    }
+
+    /// Shortcuts shows this text. Without it, it only says "unknown error".
+    var localizedStringResource: LocalizedStringResource {
+        "\(errorDescription ?? "Translation failed.")"
     }
 }
