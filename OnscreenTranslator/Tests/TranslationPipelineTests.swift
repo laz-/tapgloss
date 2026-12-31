@@ -6,7 +6,7 @@ import Translation
 @MainActor
 final class TranslationPipelineTests: XCTestCase {
     /// Offline alignment test: OCR + fake translations + render. No network, no Apple Translation.
-    /// Substitutes a long Chinese phrase for every non-target box to stress-test box expansion.
+    /// Substitutes an English phrase for every non-target box to stress-test box expansion.
     /// Probe which Apple Translation language pairs are usable on the current
     /// host (simulator or device). Helpful for diagnosing why a real translation
     /// run is skipped.
@@ -37,7 +37,7 @@ final class TranslationPipelineTests: XCTestCase {
     }
 
     func testRendererAlignmentOffline() async throws {
-        try await runOfflineRender(named: "IMG_4780")
+        try await runOfflineRender(named: "SampleMenu")
     }
 
     // MARK: - LanguageDetector unit tests
@@ -140,20 +140,20 @@ final class TranslationPipelineTests: XCTestCase {
         XCTAssertEqual(LanguageDetector.expectedScript(forLanguageCode: "ar"), .arabic)
     }
 
-    /// Real Apple Translation pipeline against IMG_4780. Requires the Thai→Chinese
+    /// Real Apple Translation pipeline against SampleMenu. Requires the Japanese→English
     /// model to be installed on the simulator (Settings → General → Language &
     /// Region → Translation Languages, or first-time use will prompt to download).
-    func testRealApplePipelineIMG4780() async throws {
+    func testRealApplePipelineSampleMenu() async throws {
         let bundle = Bundle(for: Self.self)
-        guard let url = bundle.url(forResource: "IMG_4780", withExtension: "PNG"),
+        guard let url = bundle.url(forResource: "SampleMenu", withExtension: "png"),
               let data = try? Data(contentsOf: url),
               let image = UIImage(data: data) else {
-            XCTFail("Missing IMG_4780.PNG in test bundle")
+            XCTFail("Missing SampleMenu.png in test bundle")
             return
         }
 
-        let ocrLanguages = ["th-TH", "zh-Hans", "en-US"]
-        let understood = ["zh-Hans", "en"]
+        let ocrLanguages = ["ja-JP", "en-US"]
+        let understood = ["en"]
 
         guard let cg = image.cgImage else {
             XCTFail("Couldn't get CGImage")
@@ -172,7 +172,7 @@ final class TranslationPipelineTests: XCTestCase {
             do {
                 translated = try await AppleTranslationService().translate(
                     subset,
-                    targetLanguageCode: "zh-Hans"
+                    targetLanguageCode: "en"
                 )
             } catch {
                 throw XCTSkip("Apple Translation unavailable in this simulator: \(error.localizedDescription)")
@@ -190,12 +190,12 @@ final class TranslationPipelineTests: XCTestCase {
         let rendered = UIImage(cgImage: renderedCG)
 
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let outURL = docs.appendingPathComponent("IMG_4780-apple-rendered.png")
+        let outURL = docs.appendingPathComponent("SampleMenu-apple-rendered.png")
         try rendered.pngData()?.write(to: outURL)
         print("APPLE_RENDER_OUTPUT \(outURL.path)")
 
         let renderedAttachment = XCTAttachment(image: rendered)
-        renderedAttachment.name = "IMG_4780-apple-rendered.png"
+        renderedAttachment.name = "SampleMenu-apple-rendered.png"
         renderedAttachment.lifetime = .keepAlways
         add(renderedAttachment)
 
@@ -205,22 +205,22 @@ final class TranslationPipelineTests: XCTestCase {
             return "[\(index)] lang=\(detected) rect=\(box.rect) src=\"\(box.text)\" dst=\"\(translation)\""
         }.joined(separator: "\n")
         let diag = XCTAttachment(string: diagnostics)
-        diag.name = "IMG_4780-apple-diagnostics.txt"
+        diag.name = "SampleMenu-apple-diagnostics.txt"
         diag.lifetime = .keepAlways
         add(diag)
     }
 
     private func runOfflineRender(named name: String) async throws {
         let bundle = Bundle(for: Self.self)
-        guard let url = bundle.url(forResource: name, withExtension: "PNG"),
+        guard let url = bundle.url(forResource: name, withExtension: "png"),
               let data = try? Data(contentsOf: url),
               let image = UIImage(data: data) else {
-            XCTFail("Missing \(name).PNG in test bundle")
+            XCTFail("Missing \(name).png in test bundle")
             return
         }
 
-        let ocrLanguages = ["th-TH", "zh-Hans", "en-US"]
-        let understood = ["zh-Hans", "en"]
+        let ocrLanguages = ["ja-JP", "en-US"]
+        let understood = ["en"]
 
         guard let cg = image.cgImage else {
             XCTFail("Couldn't get CGImage for \(name)")
@@ -234,11 +234,11 @@ final class TranslationPipelineTests: XCTestCase {
         // Mix of typical lengths so we exercise: short (fits in original box),
         // medium (wraps within ceiling), very long (forces ellipsis truncation).
         let fakes = [
-            "提前预订",
-            "享受额外优惠折扣",
-            "立即查看最新促销活动并领取优惠券",
-            "限时折扣",
-            "节省高达50%"
+            "Book ahead",
+            "Enjoy an extra discount",
+            "See the latest offers now and collect your coupon before it runs out",
+            "Limited time",
+            "Save up to 50%"
         ]
         let translations: [String] = texts.enumerated().map { index, original in
             guard toTranslate.contains(index) else { return original }
