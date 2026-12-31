@@ -21,6 +21,8 @@ struct HistoryDetailView: View {
     @State private var loaded = false
     @State private var saveMessage: String?
     @State private var copied: String?
+    @State private var translatedAnalysis: ImageAnalysis?
+    @State private var originalAnalysis: ImageAnalysis?
 
     private var imageName: String {
         version == .translated ? record.outputImageName : record.sourceImageName
@@ -41,7 +43,10 @@ struct HistoryDetailView: View {
             if version == .text {
                 textPane
             } else if let image {
-                ZoomableImage(image: image) {
+                ZoomableImage(
+                    image: image,
+                    analysis: version == .translated ? $translatedAnalysis : $originalAnalysis
+                ) {
                     version = version == .translated ? .original : .translated
                 }
                 .accessibilityLabel(version.rawValue)
@@ -158,6 +163,7 @@ private enum PhotoSaver {
 /// Tap to flip, pinch and double-tap to zoom. SwiftUI has no native zooming scroll view.
 private struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
+    let analysis: Binding<ImageAnalysis?>
     let onTap: () -> Void
 
     func makeUIView(context: Context) -> ZoomScrollView {
@@ -166,7 +172,9 @@ private struct ZoomableImage: UIViewRepresentable {
 
     func updateUIView(_ view: ZoomScrollView, context: Context) {
         view.onTap = onTap
-        view.show(image)
+        view.show(image, cachedAnalysis: analysis.wrappedValue) { result in
+            analysis.wrappedValue = result
+        }
     }
 }
 
@@ -206,12 +214,23 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestur
     }
 
     /// Displays `image` and offers Live Text (select and copy) on it.
-    func show(_ image: UIImage) {
+    /// Reuses the analysis cached by the History detail view when available.
+    func show(
+        _ image: UIImage,
+        cachedAnalysis: ImageAnalysis?,
+        onAnalysis: @escaping (ImageAnalysis) -> Void
+    ) {
+        // Leave the image on screen alone: setting its analysis again could clear a text selection.
         guard imageView.image !== image else { return }
         imageView.image = image
         analysisTask?.cancel()
         liveText.analysis = nil
         liveText.preferredInteractionTypes = []
+        if let cachedAnalysis {
+            liveText.analysis = cachedAnalysis
+            liveText.preferredInteractionTypes = .automatic
+            return
+        }
         guard ImageAnalyzer.isSupported else { return }
         analysisTask = Task { [weak self, analyzer] in
             var configuration = ImageAnalyzer.Configuration([.text])
@@ -219,9 +238,11 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestur
             let wanted = AppSettings.fromDefaults().ocrLanguages.filter { readable.contains($0) }
             if !wanted.isEmpty { configuration.locales = wanted }
             let analysis = try? await analyzer.analyze(image, configuration: configuration)
-            guard let self, !Task.isCancelled else { return }
+            guard let self, !Task.isCancelled, self.imageView.image === image,
+                  let analysis else { return }
             self.liveText.analysis = analysis
             self.liveText.preferredInteractionTypes = .automatic
+            onAnalysis(analysis)
         }
     }
 
