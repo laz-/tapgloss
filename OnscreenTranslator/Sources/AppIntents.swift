@@ -8,13 +8,13 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     static let openAppWhenRun = false
 
     private static let timeLimit: Double = 26
-    /// Leaves time for the cloud fallback when an API key is set.
-    private static let onDeviceTimeLimit: Double = 18
+    /// Leaves time to draw the result, or to report why translation failed.
+    private static let translationTimeLimit: Double = 23
 
     @Parameter(title: "Screenshot", description: "The image to translate.")
     var screenshot: IntentFile
 
-    @Parameter(title: "Target Language", description: "Override the app's default target language. Leave blank to use Settings.")
+    @Parameter(title: "Target Language", description: "A language name or code, such as Korean or ko. Leave blank to use the app's setting.")
     var targetLanguage: String?
 
     @Parameter(title: "Source App", description: "App that was in front when the screenshot was taken. Pass the result of Get Current App (run before Take Screenshot). Shown in History.")
@@ -27,16 +27,10 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
 
         var settings = AppSettings.fromDefaults()
         if let override = targetLanguage?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {
-            settings = AppSettings(
-                targetLanguage: override,
-                targetLanguageCode: settings.targetLanguageCode,
-                endpoint: settings.endpoint,
-                model: settings.model,
-                ocrLanguages: settings.ocrLanguages,
-                apiKey: settings.apiKey,
-                preferOnDeviceTranslation: settings.preferOnDeviceTranslation,
-                understoodLanguages: settings.understoodLanguages
-            )
+            guard let language = SupportedLanguage.match(override) else {
+                throw TranslationError.requestFailed("\"\(override)\" isn't a language this app can translate into.")
+            }
+            settings = settings.withTarget(language.code)
         }
 
         // iOS ends a background intent after 30 seconds, with an error that
@@ -50,7 +44,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             try await Self.processShortcutImage(
                 image,
                 settings: runSettings,
-                onDeviceDeadline: started.addingTimeInterval(Self.onDeviceTimeLimit)
+                deadline: started.addingTimeInterval(Self.translationTimeLimit)
             )
         }
         guard let data = output.image.pngData() else {
@@ -63,11 +57,10 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             .filter { $0.0.text != $0.1 }
             .map { $0.0.text }
             .joined(separator: " ")
-        let detectedSource = LanguageDetector.detect(changedText, allowed: settings.ocrLanguages)
+        let detectedSource = LanguageDetector.detect(changedText, allowed: BoxTranslator.relevantLanguageCodes(for: settings))
             .map { LanguageDetector.baseCode($0).uppercased() }
         let languagePair = detectedSource.map { "\($0)→\(targetCode)" }
-        let saveHistory = UserDefaults.standard.object(forKey: Keys.saveShortcutRunsToHistory) as? Bool ?? true
-        if saveHistory { await MainActor.run {
+        if AppSettings.savesHistory { await MainActor.run {
             try? TranslationHistory.shared.add(
                 outputImage: output.image,
                 sourceImage: image,
@@ -92,7 +85,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     private static func processShortcutImage(
         _ image: UIImage,
         settings: AppSettings,
-        onDeviceDeadline: Date
+        deadline: Date
     ) async throws -> TranslationOutput {
         let working = ImageScaler.downscale(image)
         guard let workingCG = working.cgImage else {
@@ -106,7 +99,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         let result = try await BoxTranslator.translate(
             boxes: boxes,
             settings: settings,
-            onDeviceDeadline: onDeviceDeadline
+            deadline: deadline
         )
         let renderedCG = try ScreenshotRenderer().render(
             source: workingCG,

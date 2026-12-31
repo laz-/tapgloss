@@ -19,7 +19,7 @@ struct ScreenshotRenderer: Sendable {
         skippedIndices: Set<Int> = []
     ) throws -> CGImage {
         guard boxes.count == translations.count else {
-            throw TranslationError.invalidResponse
+            throw TranslationError.renderingFailed
         }
 
         let width = image.width
@@ -35,7 +35,7 @@ struct ScreenshotRenderer: Sendable {
             space: colorSpace,
             bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
         ) else {
-            throw TranslationError.invalidResponse
+            throw TranslationError.renderingFailed
         }
 
         // CGBitmapContext rows are stored such that pixel-row 0 in memory is
@@ -145,7 +145,7 @@ struct ScreenshotRenderer: Sendable {
         }
 
         guard let output = context.makeImage() else {
-            throw TranslationError.invalidResponse
+            throw TranslationError.renderingFailed
         }
         return output
     }

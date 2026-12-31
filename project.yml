@@ -2,7 +2,7 @@ name: OnscreenTranslator
 options:
   bundleIdPrefix: com.example
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "26.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -15,9 +15,6 @@ targets:
     sources:
       - path: OnscreenTranslator/Sources
       - path: OnscreenTranslator/Resources
-    configFiles:
-      Debug: OnscreenTranslator/Config/Base.xcconfig
-      Release: OnscreenTranslator/Config/Base.xcconfig
     info:
       path: OnscreenTranslator/Resources/Info.plist
       properties:
@@ -27,9 +24,6 @@ targets:
           UIApplicationSupportsMultipleScenes: false
         NSPhotoLibraryUsageDescription: Select screenshots to translate them manually.
         NSPhotoLibraryAddUsageDescription: Save translated screenshots back to your photo library.
-        GeminiAPIKey: $(GEMINI_API_KEY)
-        UIFileSharingEnabled: true
-        LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.example.onscreentranslator

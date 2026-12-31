@@ -3,7 +3,7 @@
   <h1>Onscreen Translator</h1>
   <p><strong>Translate what is on your iPhone screen with a Shortcut.</strong></p>
   <p>
-    <img alt="Platform: iOS 18+" src="https://img.shields.io/badge/iOS-18%2B-000000?logo=apple">
+    <img alt="Platform: iOS 26+" src="https://img.shields.io/badge/iOS-26%2B-000000?logo=apple">
     <img alt="Swift 5" src="https://img.shields.io/badge/Swift-5-F05138?logo=swift&logoColor=white">
     <img alt="Built with SwiftUI" src="https://img.shields.io/badge/UI-SwiftUI-0D96F6">
     <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-green.svg"></a>
@@ -42,87 +42,59 @@ contrast, typography, and the language pair.
 
 ## Highlights
 
-- **Translate from any app** through the `Translate Current Screenshot` App Intent.
-- **Preserve the screen layout** by masking OCR regions and drawing translations
-  back into their original positions.
-- **Prefer on-device processing** with Apple Vision and Apple Translation.
-- **Use a cloud fallback** through an OpenAI-compatible chat-completions endpoint
-  when an on-device language pair is unavailable.
-- **Handle mixed-language screens** with configurable OCR language hints.
-- **Review past results** from the built-in translation history.
-- **Keep credentials private** in the iOS Keychain.
+- **One press from any app** with the Action Button or Back Tap.
+- **Stays where you are.** The translation opens in Quick Look over the app
+  you're reading. Swipe to see the original.
+- **Keeps the screen layout** by drawing each translation where the original
+  text was.
+- **Private.** Reading and translating both happen on the iPhone. There is no
+  account, API key, or server.
+- **Any mix of languages.** Pick the ones you see, and each piece of text is
+  translated from its own language.
+- **Optional history.** Tap a saved image to flip between the translation and
+  the original, or copy the text.
 
 ## Requirements
 
-- iPhone running iOS 18 or later
-- Xcode 16 or later for development
-- Apple Translation language models installed for fully on-device translation
-- Optional Gemini or other OpenAI-compatible API key for cloud fallback
+- iPhone running iOS 26 or later
+- Xcode 26 or later and [XcodeGen](https://github.com/yonaskolb/XcodeGen) for
+  development
 
 ## Quick start
 
-1. Clone the repository and open `OnscreenTranslator.xcodeproj` in Xcode.
-2. Select the **OnscreenTranslator** target.
+1. Clone the repository and run `xcodegen generate`.
+2. Open `OnscreenTranslator.xcodeproj` and select the **OnscreenTranslator**
+   target.
 3. Under **Signing & Capabilities**, choose your Development Team and set a
    unique bundle identifier.
 4. Build and run on an iPhone.
-5. In the app's **Settings** tab, choose a target language. Add a cloud API key
-   only if you want fallback translation.
 
-The checked-in Xcode project is ready to open. If you change `project.yml`,
-regenerate it with [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+To sideload instead, download the unsigned `ipa` artifact from the latest
+GitHub Actions run on `main` and sign it with a tool such as SideStore. After
+updating, force-quit the app once.
 
-```sh
-xcodegen generate
-```
+The first launch walks through choosing languages, downloading them, adding the
+Shortcut and deciding whether to keep a history.
 
 ## Create the Shortcut
 
-Create a Shortcut named **Translate Screen** with these three actions:
+Create a Shortcut with these actions, in order:
 
-1. **Take Screenshot**
-2. **Translate Current Screenshot**
-   - Pass the screenshot from step 1 to **Screenshot**.
-   - Optionally choose a target language; leave it blank to use the app setting.
-3. **Quick Look**
-   - Pass the translated file from step 2 to Quick Look.
+1. **Get Current App**
+2. **Take Screenshot**
+3. **Translate Current Screenshot**, with **Screenshot** set to the screenshot
+   and **Source App** set to the current app
+4. **Show in Quick Look**
 
-Then assign it to one of these triggers:
+Then choose how to run it:
 
 - **Action Button:** Settings → Action Button → Shortcut
 - **Back Tap:** Settings → Accessibility → Touch → Back Tap
-- **Manual:** open Onscreen Translator and tap **Choose Screenshot**
-
-When triggered, iOS captures the visible screen, the App Intent recognizes and
-translates its text, and Quick Look presents the rendered image.
 
 > [!NOTE]
 > iOS does not allow regular App Store apps to read or draw over another app's
 > live interface. This project uses the screenshot-and-Quick-Look flow as the
 > closest public-API alternative.
-
-## Translation settings
-
-The defaults are ready for Thai, Simplified Chinese, English, Japanese, and
-Korean OCR. You can change:
-
-| Setting | Default |
-| --- | --- |
-| Target language | Chinese (`zh-Hans`) |
-| Prefer on-device translation | Enabled |
-| Cloud endpoint | Gemini OpenAI-compatible endpoint |
-| Cloud model | `gemini-2.5-flash` |
-| OCR language hints | `th-TH, zh-Hans, en-US, ja-JP, ko-KR` |
-
-To provide a development-only Gemini key at build time, create
-`OnscreenTranslator/Config/Secrets.xcconfig`:
-
-```xcconfig
-GEMINI_API_KEY = your_key_here
-```
-
-That file is ignored by Git. You can also enter the key in the app, where it is
-stored in Keychain.
 
 ## How it works
 
@@ -133,7 +105,7 @@ Apple Vision OCR
     ↓
 Language filtering and paragraph grouping
     ↓
-Apple Translation ── or ── OpenAI-compatible fallback
+Apple Translation, on the iPhone
     ↓
 Background-aware text replacement
     ↓
@@ -147,6 +119,7 @@ native UI text.
 ## Build from the command line
 
 ```sh
+xcodegen generate
 xcodebuild \
   -project OnscreenTranslator.xcodeproj \
   -scheme OnscreenTranslator \
@@ -161,10 +134,8 @@ xcodebuild \
 OnscreenTranslator/
 ├── Sources/       SwiftUI app, OCR, translation, and rendering
 ├── Resources/     Info.plist and app icon
-├── Tests/         Translation pipeline tests and fixtures
-└── Config/        Shared Xcode configuration
-Tools/
-└── RenderPreview/ macOS command-line renderer preview
+└── Tests/         Unit tests and image fixtures
+project.yml        Xcode project definition (XcodeGen)
 ```
 
 ## Contributing
@@ -177,13 +148,3 @@ screenshots.
 ## License
 
 Onscreen Translator is available under the [MIT License](LICENSE).
-
-## One-tap setup (this fork)
-
-1. Sideload the `ipa` artifact from the latest GitHub Actions run (SideStore/iloader).
-2. Shortcuts → New Shortcut, add: **Get Current App**, **Take Screenshot**, **Translate Current Screenshot** (Screenshot = the screenshot, Source App = Current App), **Show in Quick Look**.
-3. Settings → Action Button → Shortcut → pick it.
-
-In Quick Look, swipe to compare the translation with the original (Settings → Include original screenshot). History entries open in a zoomable viewer with Translated/Original/Text, Live Text, copy buttons, Share and Save to Photos.
-
-Translation runs in the background (iOS 26+, language pair installed). Quick Look's Done returns you to the app you were in; its share sheet can save the image. After updating the app, force-quit it once.

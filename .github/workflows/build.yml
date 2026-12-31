@@ -29,26 +29,33 @@ jobs:
         run: |
           xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
-            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests -only-testing:OnscreenTranslatorTests/TranscriptTests -only-testing:OnscreenTranslatorTests/TimeLimitTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
+            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests -only-testing:OnscreenTranslatorTests/TranscriptTests -only-testing:OnscreenTranslatorTests/TimeLimitTests -only-testing:OnscreenTranslatorTests/SettingsTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
 
-      - name: Screenshot the main screen
+      - name: Screenshot setup and the main screen
         continue-on-error: true
         shell: bash
         run: |
           app=build-sim/Build/Products/Debug-iphonesimulator/OnscreenTranslator.app
+          id=com.example.onscreentranslator
           xcrun simctl boot "iPhone 16" || true
           xcrun simctl bootstatus "iPhone 16" -b
           xcrun simctl ui "iPhone 16" appearance dark
           xcrun simctl install "iPhone 16" "$app"
-          xcrun simctl launch "iPhone 16" com.example.onscreentranslator
-          sleep 10
-          xcrun simctl io "iPhone 16" screenshot main.png
+          mkdir -p screenshots
+          shot() {
+            name=$1; shift
+            xcrun simctl launch --terminate-running-process "iPhone 16" $id -ocrLanguages ko-KR,es-ES "$@"
+            sleep 8
+            xcrun simctl io "iPhone 16" screenshot "screenshots/$name.png"
+          }
+          for step in 0 1 2 3; do shot "setup-$((step + 1))" -didCompleteSetup NO -setupStep $step; done
+          shot main -didCompleteSetup YES
 
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: screenshots
-          path: main.png
+          path: screenshots
 
       - name: Build unsigned IPA
         shell: bash

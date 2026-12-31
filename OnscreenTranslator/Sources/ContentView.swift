@@ -176,27 +176,15 @@ private struct TranslateView: View {
                 skippedIndices: result.skipped
             )
             let image = UIImage(cgImage: renderedCG, scale: working.scale, orientation: working.imageOrientation)
-            // Persist source + output + OCR diagnostic to a timestamped
-            // folder under Documents/runs/ so the user can collect multiple
-            // device-side test cases and share them in one go for debugging.
-            DebugArchive.save(
-                source: working,
-                output: image,
-                boxes: boxes,
-                translations: result.translations,
-                skipped: result.skipped,
-                targetLanguage: settingsSnapshot.targetLanguage,
-                entryPoint: "in-app"
-            )
             outputImage = image
-            try history.add(
+            if settings.saveHistory { try history.add(
                 outputImage: image,
                 sourceImage: working,
                 targetLanguage: settingsSnapshot.targetLanguage,
                 recognizedCount: boxes.count,
                 translatedText: Transcript.make(rects: boxes.map(\.rect), texts: result.translations),
                 originalText: Transcript.make(rects: boxes.map(\.rect), texts: boxes.map(\.text))
-            )
+            ) }
             if let note = result.note {
                 errorMessage = note
             }
@@ -207,20 +195,10 @@ private struct TranslateView: View {
 
     private static func userMessage(for error: Error) -> String {
         switch error {
-        case TranslationError.missingAPIKey:
-            return "Add a Gemini (or other OpenAI-compatible) API key in Settings to translate."
         case TranslationError.noTextFound:
             return "No readable text was found in this image."
         case TranslationError.unreadableImage:
             return "Could not read the selected image."
-        case let TranslationError.requestFailed(message):
-            if message.contains("RESOURCE_EXHAUSTED") || message.contains("quota") {
-                return "Gemini quota exceeded. Wait a moment or upgrade your plan."
-            }
-            if message.contains("API_KEY_INVALID") || message.contains("401") {
-                return "API key was rejected. Check Settings."
-            }
-            return "Translation request failed: \(message.prefix(200))"
         default:
             return error.localizedDescription
         }
@@ -233,280 +211,90 @@ private struct ShortcutSetupCard: View {
 
     var body: some View {
         DisclosureGroup(isExpanded: $isExpanded) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Create a shortcut with these actions, in order:")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-
-                step("app.badge", "Get Current App")
-                step("camera.viewfinder", "Take Screenshot")
-                step("character.bubble", "Translate Current Screenshot",
-                     detail: "Source App: Current App")
-                step("eye", "Show in Quick Look",
-                     detail: "Swipe to compare with the original")
-
-                Divider()
-
-                Text("Then assign it in Settings → Action Button, or Accessibility → Touch → Back Tap.")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-
-                Link(destination: URL(string: "shortcuts://create-shortcut")!) {
-                    Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.top, 12)
+            ShortcutInstructions()
+                .padding(.top, 12)
         } label: {
             Text("Shortcut?")
                 .font(.headline)
-                .foregroundStyle(.primary)
+                .foregroundStyle(Color.primary)
         }
         .padding()
         .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
-    }
-
-    private func step(_ icon: String, _ title: String, detail: String? = nil) -> some View {
-        HStack(spacing: 12) {
-            Image(systemName: icon)
-                .font(.body)
-                .foregroundStyle(.tint)
-                .frame(width: 36, height: 36)
-                .background(Color.accentColor.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.subheadline.weight(.medium))
-                if let detail {
-                    Text(detail)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-            }
-        }
     }
 }
 
 private struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
+    @ObservedObject private var catalog = LanguageCatalog.shared
 
-    private var understoodLanguagesBinding: Binding<Set<String>> {
-        Binding(
-            get: {
-                Set(settings.understoodLanguages
-                    .split(separator: ",")
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty })
-            },
-            set: { codes in
-                settings.understoodLanguages = SupportedLanguage.all
-                    .map(\.code)
-                    .filter { codes.contains($0) }
-                    .joined(separator: ",")
-            }
-        )
-    }
-
-    private var understoodLanguagesSummary: String {
-        let codes = settings.understoodLanguages
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let names = codes.compactMap { code in
-            SupportedLanguage.all.first(where: { $0.code == code })?.displayName
+    private func summary(_ codes: [String]) -> String {
+        switch codes.count {
+        case 0: "None"
+        case 1...2: codes.map(SupportedLanguage.promptName).joined(separator: ", ")
+        default: "\(codes.count) selected"
         }
-        guard !names.isEmpty else { return "None" }
-        if names.count <= 2 { return names.joined(separator: ", ") }
-        return "\(names.count) selected"
-    }
-
-    private var ocrLanguagesBinding: Binding<Set<String>> {
-        Binding(
-            get: {
-                Set(settings.ocrLanguages
-                    .split(separator: ",")
-                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                    .filter { !$0.isEmpty })
-            },
-            set: { codes in
-                settings.ocrLanguages = SupportedLanguage.all
-                    .map(\.ocrCode)
-                    .filter { codes.contains($0) }
-                    .joined(separator: ",")
-            }
-        )
-    }
-
-    private var selectedOCRLanguagesSummary: String {
-        let codes = settings.ocrLanguages
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-        let names = SupportedLanguage.languages(forOCRCodes: codes).map(\.displayName)
-        guard !names.isEmpty else { return "None" }
-        if names.count <= 2 { return names.joined(separator: ", ") }
-        return "\(names.count) selected"
-    }
-
-    private var targetLanguageBinding: Binding<String> {
-        Binding(
-            get: { settings.targetLanguageCode },
-            set: { newCode in
-                settings.targetLanguageCode = newCode
-                settings.targetLanguage = SupportedLanguage.promptName(forCode: newCode)
-            }
-        )
     }
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("Shortcut result") {
+                Section {
+                    TargetLanguagePicker()
+                    NavigationLink {
+                        List { SourceLanguageRows() }
+                            .navigationTitle("Translate from")
+                            .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        LabeledContent("Translate from", value: summary(settings.snapshot().sourceLanguages))
+                    }
+                    NavigationLink {
+                        List {
+                            LanguageCheckRows(
+                                languages: catalog.targets.filter { $0.code != settings.targetLanguageCode },
+                                selection: $settings.understoodLanguageCodes
+                            )
+                        }
+                        .navigationTitle("Never translate")
+                        .navigationBarTitleDisplayMode(.inline)
+                    } label: {
+                        LabeledContent("Never translate", value: summary(settings.understoodLanguageCodes.filter {
+                            $0 != settings.targetLanguageCode
+                        }))
+                    }
+                } header: {
+                    Text("Languages")
+                } footer: {
+                    Text("Use Never translate for other languages you can read.")
+                }
+
+                Section("Downloads") {
+                    LanguageDownloadRows()
+                }
+
+                Section {
                     Toggle("Include original screenshot", isOn: $settings.includeOriginalInResult)
-                    Text("Returns the original after the translation, so you can swipe between them in Quick Look.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Section("History") {
-                    Toggle("Save Shortcut runs to History", isOn: $settings.saveShortcutRunsToHistory)
-                    Text("Keeps the original and translated image in this app's private storage (not Photos). Clear them any time from the History tab.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-                Section("Translation") {
-                    Picker("Target language", selection: targetLanguageBinding) {
-                        ForEach(SupportedLanguage.all) { language in
-                            Text(language.displayName).tag(language.code)
-                        }
-                    }
-                    Toggle("Fast on-device for Shortcut", isOn: $settings.preferOnDeviceTranslation)
-                    Text("When triggered from Shortcuts, try Apple's on-device translation first (much faster). Falls back to the cloud model below if the language pair isn't installed or the call fails.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    Text("Defaults to Gemini 2.5 Flash via Google's OpenAI-compatible endpoint. Bring your own key from aistudio.google.com.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                    TextField("Endpoint", text: $settings.endpoint)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                    TextField("Model", text: $settings.model)
-                        .textInputAutocapitalization(.never)
-                    SecureField("API key", text: $settings.apiKey)
-                        .textInputAutocapitalization(.never)
+                } header: {
+                    Text("Shortcut result")
+                } footer: {
+                    Text("Swipe in Quick Look to compare the translation with the original.")
                 }
 
-                Section("Languages You Understand") {
-                    NavigationLink {
-                        LanguagePicker(
-                            selection: understoodLanguagesBinding,
-                            title: "Understood Languages"
-                        )
-                    } label: {
-                        HStack {
-                            Text("Skip translating")
-                            Spacer()
-                            Text(understoodLanguagesSummary)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    Text("Text detected in these languages stays in the original. Only other languages get translated into the target language.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-
-                Section("OCR") {
-                    NavigationLink {
-                        OCRLanguagesPicker(selection: ocrLanguagesBinding)
-                    } label: {
-                        HStack {
-                            Text("Language hints")
-                            Spacer()
-                            Text(selectedOCRLanguagesSummary)
-                                .foregroundStyle(.secondary)
-                                .lineLimit(1)
-                        }
-                    }
-                    Text("Languages Vision should prioritize when reading text on-device. Add the ones you encounter — leaving extras in is fine.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
+                Section {
+                    Toggle("Save translations to History", isOn: $settings.saveHistory)
+                } header: {
+                    Text("History")
+                } footer: {
+                    Text("Keeps screenshots and translations in this app, not in Photos. Turning this off doesn't delete what's already saved.")
                 }
 
                 Section("Privacy") {
-                    Text("Recognized text is sent to the configured cloud endpoint for translation. OCR runs on-device.")
+                    Text("Your screen is read and translated on this iPhone. This app doesn't send it anywhere.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle("Settings")
         }
-    }
-}
-
-private struct LanguagePicker: View {
-    @Binding var selection: Set<String>
-    let title: String
-
-    var body: some View {
-        List {
-            ForEach(SupportedLanguage.all) { language in
-                Button {
-                    if selection.contains(language.code) {
-                        selection.remove(language.code)
-                    } else {
-                        selection.insert(language.code)
-                    }
-                } label: {
-                    HStack {
-                        Text(language.displayName)
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        if selection.contains(language.code) {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.tint)
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle(title)
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
-private struct OCRLanguagesPicker: View {
-    @Binding var selection: Set<String>
-
-    var body: some View {
-        List {
-            ForEach(SupportedLanguage.all) { language in
-                Button {
-                    if selection.contains(language.ocrCode) {
-                        selection.remove(language.ocrCode)
-                    } else {
-                        selection.insert(language.ocrCode)
-                    }
-                } label: {
-                    HStack {
-                        VStack(alignment: .leading) {
-                            Text(language.displayName)
-                                .foregroundStyle(.primary)
-                            Text(language.ocrCode)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if selection.contains(language.ocrCode) {
-                            Image(systemName: "checkmark")
-                                .foregroundStyle(.tint)
-                        }
-                    }
-                }
-            }
-        }
-        .navigationTitle("OCR Languages")
-        .navigationBarTitleDisplayMode(.inline)
     }
 }
 

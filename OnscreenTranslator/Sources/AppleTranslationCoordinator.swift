@@ -18,7 +18,6 @@ import Translation
 ///    `.translationTask` fires, the task closure runs `prepareTranslation()`
 ///    (if requested) and `session.translations(from:)`, then resumes the
 ///    continuation with the responses (or any error).
-@available(iOS 18.0, *)
 @MainActor
 final class AppleTranslationCoordinator: ObservableObject {
     static let shared = AppleTranslationCoordinator()
@@ -76,7 +75,8 @@ final class AppleTranslationCoordinator: ObservableObject {
             if job.prepare {
                 try await session.prepareTranslation()
             }
-            let responses = try await session.translations(from: job.requests)
+            // No requests means the job was only a language download.
+            let responses = job.requests.isEmpty ? [] : try await session.translations(from: job.requests)
             job.continuation.resume(returning: responses)
         } catch {
             job.continuation.resume(throwing: error)
@@ -89,7 +89,6 @@ final class AppleTranslationCoordinator: ObservableObject {
 
 /// Modifier the app attaches once to its root view. The Color.clear sits
 /// inside the real SwiftUI hierarchy where `.translationTask` is happy to run.
-@available(iOS 18.0, *)
 struct AppleTranslationHostModifier: ViewModifier {
     @ObservedObject var coordinator: AppleTranslationCoordinator
 
@@ -106,12 +105,7 @@ struct AppleTranslationHostModifier: ViewModifier {
 
 extension View {
     /// Mount the Apple Translation host inside the app's view hierarchy.
-    @ViewBuilder
     func mountAppleTranslationHost() -> some View {
-        if #available(iOS 18.0, *) {
-            self.modifier(AppleTranslationHostModifier(coordinator: .shared))
-        } else {
-            self
-        }
+        modifier(AppleTranslationHostModifier(coordinator: .shared))
     }
 }

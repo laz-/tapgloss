@@ -30,6 +30,9 @@ enum LanguageDetector {
                 return nil
             }
         }
+        if let language = languageFromUniqueScript(trimmed, allowed: allowed) {
+            return language
+        }
         let recognizer = NLLanguageRecognizer()
         let constraints = Self.nlLanguages(for: allowed)
         if !constraints.isEmpty {
@@ -45,9 +48,36 @@ enum LanguageDetector {
             let v = trimmed.unicodeScalars.first(where: { Self.isCJK($0) })!.value
             if (0xAC00...0xD7AF).contains(v) || (0x1100...0x11FF).contains(v) { return "ko" }
             if (0x3040...0x30FF).contains(v) { return "ja" }
-            return "zh"
+            return allowed.first { baseCode($0) == "zh" } ?? "zh-Hans"
         }
         return nil
+    }
+
+    /// Hangul, kana and Thai letters each belong to one language, so they
+    /// settle it even when most of the text is Latin ("Costa 커피 주문"), where
+    /// NLLanguageRecognizer often answers English.
+    private static func languageFromUniqueScript(_ text: String, allowed: [String]) -> String? {
+        let present = Self.scripts(in: text)
+        let allowedBases = Set(allowed.map(baseCode))
+        let unique: [(code: String, scripts: Set<Script>)] = [
+            ("ko", [.hangul]), ("ja", [.hiragana, .katakana]), ("th", [.thai])
+        ]
+        return unique.first {
+            !present.isDisjoint(with: $0.scripts)
+                && (allowedBases.isEmpty || allowedBases.contains($0.code))
+        }?.code
+    }
+
+    private static func scripts(in text: String) -> Set<Script> {
+        Set(text.unicodeScalars
+            .filter { CharacterSet.letters.contains($0) || isCJK($0) }
+            .map(scriptOf))
+            .subtracting([.unknown])
+    }
+
+    /// Scripts a reader of `code` can read.
+    private static func readableScripts(_ code: String) -> Set<Script> {
+        baseCode(code) == "ja" ? [.han, .hiragana, .katakana] : [expectedScript(forLanguageCode: code)]
     }
 
     /// Map raw BCP-47-ish codes to `NLLanguage` values. Handles common region
@@ -57,7 +87,10 @@ enum LanguageDetector {
         var seen = Set<NLLanguage>()
         var result: [NLLanguage] = []
         for code in codes {
-            let candidates = [code, baseCode(code)]
+            // NLLanguage has no plain "zh".
+            let candidates = baseCode(code) == "zh"
+                ? [code.lowercased().contains("hant") ? "zh-Hant" : "zh-Hans"]
+                : [code, baseCode(code)]
             for candidate in candidates {
                 let lang = NLLanguage(rawValue: candidate)
                 // NLLanguage init never returns nil; it returns `.undetermined`
@@ -154,24 +187,31 @@ enum LanguageDetector {
     /// language (English). Pure-Han content stays untranslated when the user
     /// understands Chinese. Anything with mixed-in foreign-script glyphs goes
     /// through the translator.
+    ///
+    /// Scripts can't separate languages that share one, such as Spanish and
+    /// English. When `allowedDetectionLanguages` holds a language the user
+    /// can't read in a script they can, those texts are classified instead.
     static func indicesToTranslate(
         in texts: [String],
         understood: [String],
         allowedDetectionLanguages: [String] = []
     ) -> [Int] {
-        _ = allowedDetectionLanguages   // accepted for API compatibility; unused
         var understoodScripts = Set<Script>()
         for code in understood {
-            if baseCode(code) == "ja" {
-                understoodScripts.formUnion([.han, .hiragana, .katakana])
-            } else {
-                understoodScripts.insert(expectedScript(forLanguageCode: code))
-            }
+            understoodScripts.formUnion(readableScripts(code))
         }
+        let understoodBases = Set(understood.map(baseCode))
+        let ambiguousScripts = allowedDetectionLanguages
+            .filter { !understoodBases.contains(baseCode($0)) }
+            .reduce(into: Set<Script>()) { $0.formUnion(readableScripts($1)) }
+            .intersection(understoodScripts)
         return texts.indices.filter { i in
             let text = texts[i]
             if shouldSkipTranslation(text) { return false }
-            return Self.containsScriptOutside(understoodScripts, in: text)
+            if Self.containsScriptOutside(understoodScripts, in: text) { return true }
+            guard !Self.scripts(in: text).isDisjoint(with: ambiguousScripts),
+                  let detected = Self.detect(text, allowed: allowedDetectionLanguages) else { return false }
+            return !understoodBases.contains(baseCode(detected))
         }
     }
 

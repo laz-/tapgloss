@@ -1,141 +1,112 @@
 import Foundation
-import Combine
 
 @MainActor
 final class SettingsStore: ObservableObject {
-    @Published var targetLanguage: String {
-        didSet { UserDefaults.standard.set(targetLanguage, forKey: Keys.targetLanguage) }
-    }
-
     @Published var targetLanguageCode: String {
         didSet { UserDefaults.standard.set(targetLanguageCode, forKey: Keys.targetLanguageCode) }
     }
 
-    @Published var endpoint: String {
-        didSet { UserDefaults.standard.set(endpoint, forKey: Keys.endpoint) }
+    /// Codes of the languages the user wants translated.
+    @Published var sourceLanguageCodes: [String] {
+        didSet {
+            let ocrCodes = sourceLanguageCodes.compactMap { SupportedLanguage.match($0)?.ocrCode }
+            UserDefaults.standard.set(ocrCodes.joined(separator: ","), forKey: Keys.ocrLanguages)
+        }
     }
 
-    @Published var model: String {
-        didSet { UserDefaults.standard.set(model, forKey: Keys.model) }
+    /// Languages to leave alone, besides the target language.
+    @Published var understoodLanguageCodes: [String] {
+        didSet {
+            UserDefaults.standard.set(
+                understoodLanguageCodes.joined(separator: ","),
+                forKey: Keys.understoodLanguages
+            )
+        }
     }
 
-    @Published var ocrLanguages: String {
-        didSet { UserDefaults.standard.set(ocrLanguages, forKey: Keys.ocrLanguages) }
-    }
-
-    @Published var apiKey: String {
-        didSet { KeychainStore.save(apiKey, service: Keys.service, account: Keys.apiKey) }
-    }
-
-    @Published var preferOnDeviceTranslation: Bool {
-        didSet { UserDefaults.standard.set(preferOnDeviceTranslation, forKey: Keys.preferOnDeviceTranslation) }
-    }
-
-    @Published var saveShortcutRunsToHistory: Bool {
-        didSet { UserDefaults.standard.set(saveShortcutRunsToHistory, forKey: Keys.saveShortcutRunsToHistory) }
+    @Published var saveHistory: Bool {
+        didSet { UserDefaults.standard.set(saveHistory, forKey: Keys.saveHistory) }
     }
 
     @Published var includeOriginalInResult: Bool {
         didSet { UserDefaults.standard.set(includeOriginalInResult, forKey: Keys.includeOriginalInResult) }
     }
 
-    @Published var understoodLanguages: String {
-        didSet { UserDefaults.standard.set(understoodLanguages, forKey: Keys.understoodLanguages) }
-    }
-
     init() {
-        targetLanguage = UserDefaults.standard.string(forKey: Keys.targetLanguage) ?? "English"
-        targetLanguageCode = UserDefaults.standard.string(forKey: Keys.targetLanguageCode) ?? "en"
-        endpoint = UserDefaults.standard.string(forKey: Keys.endpoint) ?? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"
-        model = UserDefaults.standard.string(forKey: Keys.model) ?? "gemini-2.5-flash"
-        ocrLanguages = UserDefaults.standard.string(forKey: Keys.ocrLanguages) ?? "ko-KR,en-US"
-        apiKey = KeychainStore.read(service: Keys.service, account: Keys.apiKey) ?? Self.bundledAPIKey() ?? ""
-        let storedPreference = UserDefaults.standard.object(forKey: Keys.preferOnDeviceTranslation) as? Bool
-        preferOnDeviceTranslation = storedPreference ?? true
-        saveShortcutRunsToHistory = UserDefaults.standard.object(forKey: Keys.saveShortcutRunsToHistory) as? Bool ?? true
+        let settings = AppSettings.fromDefaults()
+        targetLanguageCode = settings.targetLanguageCode
+        sourceLanguageCodes = settings.sourceLanguages
+        understoodLanguageCodes = settings.understoodLanguages.filter { $0 != settings.targetLanguageCode }
+        saveHistory = AppSettings.savesHistory
         includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
-        let storedUnderstood = UserDefaults.standard.string(forKey: Keys.understoodLanguages)
-        understoodLanguages = storedUnderstood ?? (UserDefaults.standard.string(forKey: Keys.targetLanguageCode) ?? "en")
     }
 
     func snapshot() -> AppSettings {
         AppSettings(
-            targetLanguage: targetLanguage,
             targetLanguageCode: targetLanguageCode,
-            endpoint: endpoint,
-            model: model,
-            ocrLanguages: parsedOCRLanguages,
-            apiKey: apiKey,
-            preferOnDeviceTranslation: preferOnDeviceTranslation,
-            understoodLanguages: parsedUnderstoodLanguages
+            sourceLanguages: sourceLanguageCodes,
+            understoodLanguages: understoodLanguageCodes
         )
-    }
-
-    private var parsedUnderstoodLanguages: [String] {
-        understoodLanguages
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
-    }
-
-    nonisolated static func bundledAPIKey() -> String? {
-        guard let value = Bundle.main.object(forInfoDictionaryKey: "GeminiAPIKey") as? String else {
-            return nil
-        }
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        return trimmed.isEmpty ? nil : trimmed
-    }
-
-    private var parsedOCRLanguages: [String] {
-        ocrLanguages
-            .split(separator: ",")
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .filter { !$0.isEmpty }
     }
 }
 
 struct AppSettings: Sendable {
-    let targetLanguage: String
     let targetLanguageCode: String
-    let endpoint: String
-    let model: String
-    let ocrLanguages: [String]
-    let apiKey: String
-    let preferOnDeviceTranslation: Bool
+    /// Languages to translate from. Empty means "work it out from the screen".
+    let sourceLanguages: [String]
+    /// Languages to leave alone. Always includes the target language.
     let understoodLanguages: [String]
 
-    static func fromDefaults() -> AppSettings {
-        let targetCode = UserDefaults.standard.string(forKey: Keys.targetLanguageCode) ?? "en"
+    var targetLanguage: String { SupportedLanguage.promptName(forCode: targetLanguageCode) }
+
+    /// Languages Vision should look for, most important first.
+    var ocrLanguages: [String] {
+        guard !sourceLanguages.isEmpty else { return [] }
+        var seen = Set<String>()
+        return (sourceLanguages + understoodLanguages)
+            .compactMap { SupportedLanguage.match($0)?.ocrCode }
+            .filter { seen.insert($0).inserted }
+    }
+
+    init(targetLanguageCode: String, sourceLanguages: [String], understoodLanguages: [String]) {
+        self.targetLanguageCode = targetLanguageCode
+        self.sourceLanguages = sourceLanguages.filter { $0 != targetLanguageCode }
+        self.understoodLanguages = [targetLanguageCode] + understoodLanguages.filter { $0 != targetLanguageCode }
+    }
+
+    func withTarget(_ code: String) -> AppSettings {
+        AppSettings(targetLanguageCode: code, sourceLanguages: sourceLanguages, understoodLanguages: understoodLanguages)
+    }
+
+    static func fromDefaults(_ defaults: UserDefaults = .standard) -> AppSettings {
+        func codes(_ key: String) -> [String] {
+            (defaults.string(forKey: key) ?? "")
+                .split(separator: ",")
+                .compactMap { SupportedLanguage.match(String($0))?.code }
+        }
         return AppSettings(
-            targetLanguage: UserDefaults.standard.string(forKey: Keys.targetLanguage) ?? "English",
-            targetLanguageCode: targetCode,
-            endpoint: UserDefaults.standard.string(forKey: Keys.endpoint) ?? "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
-            model: UserDefaults.standard.string(forKey: Keys.model) ?? "gemini-2.5-flash",
-            ocrLanguages: (UserDefaults.standard.string(forKey: Keys.ocrLanguages) ?? "ko-KR,en-US")
-                .split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty },
-            apiKey: KeychainStore.read(service: Keys.service, account: Keys.apiKey) ?? SettingsStore.bundledAPIKey() ?? "",
-            preferOnDeviceTranslation: UserDefaults.standard.object(forKey: Keys.preferOnDeviceTranslation) as? Bool ?? true,
-            understoodLanguages: (UserDefaults.standard.string(forKey: Keys.understoodLanguages) ?? targetCode)
-                .split(separator: ",")
-                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.isEmpty }
+            targetLanguageCode: defaults.string(forKey: Keys.targetLanguageCode)
+                ?? SupportedLanguage.deviceDefault.code,
+            sourceLanguages: codes(Keys.ocrLanguages),
+            understoodLanguages: codes(Keys.understoodLanguages)
         )
+    }
+
+    /// Off until the user turns it on during setup. People who already have a
+    /// History from before setup existed keep saving to it.
+    static var savesHistory: Bool {
+        UserDefaults.standard.object(forKey: Keys.saveHistory) as? Bool
+            ?? (UserDefaults.standard.data(forKey: Keys.history) != nil)
     }
 }
 
 enum Keys {
-    static let service = "OnscreenTranslator"
-    static let targetLanguage = "targetLanguage"
     static let targetLanguageCode = "targetLanguageCode"
-    static let endpoint = "translationEndpoint"
-    static let model = "translationModel"
     static let ocrLanguages = "ocrLanguages"
-    static let apiKey = "translationAPIKey"
-    static let preferOnDeviceTranslation = "preferOnDeviceTranslation"
     static let understoodLanguages = "understoodLanguages"
     static let history = "translationHistory"
-    static let saveShortcutRunsToHistory = "saveShortcutRunsToHistory"
+    static let saveHistory = "saveShortcutRunsToHistory"
     static let includeOriginalInResult = "includeOriginalInResult"
+    static let didCompleteSetup = "didCompleteSetup"
+    static let setupStep = "setupStep"
 }

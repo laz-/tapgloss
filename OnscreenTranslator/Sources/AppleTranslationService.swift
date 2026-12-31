@@ -2,7 +2,6 @@ import Foundation
 import Translation
 import UIKit
 
-@available(iOS 18.0, *)
 @MainActor
 struct AppleTranslationService {
     /// Waits between on-device attempts. When iOS has just started its
@@ -50,13 +49,12 @@ struct AppleTranslationService {
         var groups: [String: [Int]] = [:]
         for (i, src) in sourcePerIndex.enumerated() {
             guard let src else { continue }
-            groups[LanguageDetector.baseCode(src), default: []].append(i)
+            // Simplified and Traditional Chinese are separate downloads.
+            let base = LanguageDetector.baseCode(src)
+            groups[base == "zh" ? src : base, default: []].append(i)
         }
-        guard !groups.isEmpty else {
-            throw TranslationError.appleLanguageUnavailable(
-                "Nothing to translate — every input either matched the target or looked like a passthrough token."
-            )
-        }
+        // Everything is already readable, or isn't language at all.
+        guard !groups.isEmpty else { return texts }
 
         var output = texts
         var translatedAtLeastOne = false
@@ -84,11 +82,11 @@ struct AppleTranslationService {
                 TranslationSession.Request(sourceText: texts[index], clientIdentifier: String(index))
             }
 
-            // iOS 26+: an installed pair can be translated with a standalone
+            // An installed pair can be translated with a standalone
             // session — no foreground app / SwiftUI host needed, so Shortcuts
             // can run this fully in the background.
             var responses: [TranslationSession.Response]?
-            if #available(iOS 26.0, *), status == .installed || !canUseHost {
+            if status == .installed || !canUseHost {
                 let limit = deadline ?? Date().addingTimeInterval(40)
                 do {
                     responses = try await retrying(delays: Self.retryDelays, until: limit) {
@@ -96,7 +94,7 @@ struct AppleTranslationService {
                         // make an installed pair look like a missing one.
                         guard await availability.status(from: source, to: target) == .installed else {
                             throw TranslationError.appleLanguageUnavailable(
-                                "the languages aren't downloaded yet. Open the app and translate one screenshot to download them."
+                                "It isn't downloaded yet. Open the app and download it in Settings."
                             )
                         }
                         return try await Self.directTranslate(
@@ -107,7 +105,7 @@ struct AppleTranslationService {
                         )
                     }
                 } catch {
-                    directFailures.append("\(sourceCode): \(error.localizedDescription)")
+                    directFailures.append(error.localizedDescription)
                 }
             }
 
@@ -138,19 +136,18 @@ struct AppleTranslationService {
         }
 
         if !translatedAtLeastOne {
+            let names = unsupportedLanguages.map(SupportedLanguage.promptName).sorted().joined(separator: ", ")
+            let target = SupportedLanguage.promptName(forCode: targetLanguageCode)
             throw TranslationError.appleLanguageUnavailable(
-                unsupportedLanguages.isEmpty
-                    ? "Apple Translation produced no output."
-                    : "Apple Translation failed for: \(unsupportedLanguages.joined(separator: ", ")) → \(targetLanguageCode)."
-                        + (directFailures.isEmpty ? "" : " Background session: " + directFailures.joined(separator: "; "))
+                (["Couldn't translate \(names.isEmpty ? "this screen" : names) to \(target)."] + Set(directFailures).sorted())
+                    .joined(separator: " ")
             )
         }
         return output
     }
 
-    /// iOS 26+ standalone session with a hard timeout, so a stuck model load
+    /// Standalone session with a hard timeout, so a stuck model load
     /// surfaces as an error instead of hanging the Shortcut.
-    @available(iOS 26.0, *)
     private static func directTranslate(
         source: Locale.Language,
         target: Locale.Language,
@@ -164,6 +161,36 @@ struct AppleTranslationService {
             let session = TranslationSession(installedSource: source, target: target)
             return try await session.translations(from: requests)
         }
+    }
+
+    // MARK: - Downloads
+
+    static func isInstalled(source: String, target: String) async -> Bool {
+        await LanguageAvailability().status(
+            from: Locale.Language(identifier: source),
+            to: Locale.Language(identifier: target)
+        ) == .installed
+    }
+
+    static func canTranslate(source: String, target: String) async -> Bool {
+        await LanguageAvailability().status(
+            from: Locale.Language(identifier: source),
+            to: Locale.Language(identifier: target)
+        ) != .unsupported
+    }
+
+    /// Asks iOS to download a language pair. iOS shows its own prompt, so this
+    /// only works while the app is on screen.
+    func download(source: String, target: String) async throws {
+        _ = try await runBatch(
+            configuration: .init(
+                source: Locale.Language(identifier: source),
+                target: Locale.Language(identifier: target)
+            ),
+            requests: [],
+            prepare: true,
+            timeLimit: 600
+        )
     }
 
     // MARK: - Session batch

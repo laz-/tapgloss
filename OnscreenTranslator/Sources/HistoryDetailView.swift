@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 import VisionKit
 
-/// Full-screen view of one History entry: flip between the translation and the
+/// Full-screen view of one History entry: tap the image to flip between the translation and the
 /// original (zoom and scroll position are kept), copy the text, share, or save
 /// the image to Photos.
 struct HistoryDetailView: View {
@@ -41,7 +41,13 @@ struct HistoryDetailView: View {
             if version == .text {
                 textPane
             } else if let image {
-                ZoomableImage(image: image)
+                ZoomableImage(image: image) {
+                    version = version == .translated ? .original : .translated
+                }
+                .accessibilityLabel(version.rawValue)
+                .accessibilityAction(named: "Switch version") {
+                    version = version == .translated ? .original : .translated
+                }
             } else if loaded {
                 ContentUnavailableView("Image Missing", systemImage: "photo")
             } else {
@@ -149,20 +155,23 @@ private enum PhotoSaver {
     }
 }
 
-/// Pinch and double-tap zoom. SwiftUI has no native zooming scroll view.
+/// Tap to flip, pinch and double-tap to zoom. SwiftUI has no native zooming scroll view.
 private struct ZoomableImage: UIViewRepresentable {
     let image: UIImage
+    let onTap: () -> Void
 
     func makeUIView(context: Context) -> ZoomScrollView {
         ZoomScrollView()
     }
 
     func updateUIView(_ view: ZoomScrollView, context: Context) {
+        view.onTap = onTap
         view.show(image)
     }
 }
 
-private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
+private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+    var onTap: () -> Void = {}
     let imageView = UIImageView()
     private var laidOutSize = CGSize.zero
     private let liveText = ImageAnalysisInteraction()
@@ -184,6 +193,11 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
         let doubleTap = UITapGestureRecognizer(target: self, action: #selector(toggleZoom))
         doubleTap.numberOfTapsRequired = 2
         addGestureRecognizer(doubleTap)
+
+        let flip = UITapGestureRecognizer(target: self, action: #selector(flipVersion))
+        flip.delegate = self
+        flip.require(toFail: doubleTap)
+        addGestureRecognizer(flip)
     }
 
     @available(*, unavailable)
@@ -201,7 +215,9 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
         guard ImageAnalyzer.isSupported else { return }
         analysisTask = Task { [weak self, analyzer] in
             var configuration = ImageAnalyzer.Configuration([.text])
-            configuration.locales = ["ko-KR", "en-US"]
+            let readable = Set(ImageAnalyzer.supportedTextRecognitionLanguages)
+            let wanted = AppSettings.fromDefaults().ocrLanguages.filter { readable.contains($0) }
+            if !wanted.isEmpty { configuration.locales = wanted }
             let analysis = try? await analyzer.analyze(image, configuration: configuration)
             guard let self, !Task.isCancelled else { return }
             self.liveText.analysis = analysis
@@ -230,6 +246,30 @@ private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate {
 
     func viewForZooming(in scrollView: UIScrollView) -> UIView? {
         imageView
+    }
+
+    /// Live Text has its own recognizers on the image; let the flip run beside them.
+    func gestureRecognizer(
+        _ gesture: UIGestureRecognizer,
+        shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
+    ) -> Bool {
+        true
+    }
+
+    /// Leave taps on Live Text's own buttons alone.
+    func gestureRecognizer(_ gesture: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        var view = touch.view
+        while let current = view, current !== self {
+            if current is UIControl { return false }
+            view = current.superview
+        }
+        return true
+    }
+
+    @objc private func flipVersion() {
+        // A tap while text is selected only clears the selection.
+        guard !liveText.hasActiveTextSelection else { return }
+        onTap()
     }
 
     @objc private func toggleZoom(_ gesture: UITapGestureRecognizer) {

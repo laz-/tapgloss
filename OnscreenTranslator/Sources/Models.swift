@@ -67,8 +67,7 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
     case missingImage
     case unreadableImage
     case noTextFound
-    case missingAPIKey
-    case invalidResponse
+    case renderingFailed
     case appleLanguageUnavailable(String)
     case timedOut(Double)
     case requestFailed(String)
@@ -81,10 +80,8 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
             "The screenshot could not be decoded."
         case .noTextFound:
             "No readable text was found in the screenshot."
-        case .missingAPIKey:
-            "Add an API key in Settings before using cloud translation."
-        case .invalidResponse:
-            "The translation service returned an invalid response."
+        case .renderingFailed:
+            "The translated image could not be drawn."
         case .appleLanguageUnavailable(let message):
             message
         case .timedOut(let seconds):

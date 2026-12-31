@@ -1,35 +1,5 @@
 import UIKit
 
-struct TranslationPipeline: Sendable {
-    private let ocr = OCRService()
-    private let translator = TranslationService()
-    private let renderer = ScreenshotRenderer()
-
-    func process(image: UIImage, settings: AppSettings) async throws -> TranslationOutput {
-        guard let cgImage = image.cgImage else {
-            throw TranslationError.unreadableImage
-        }
-        let boxes = try await ocr.recognizeText(in: cgImage, languageHints: settings.ocrLanguages)
-        guard !boxes.isEmpty else {
-            throw TranslationError.noTextFound
-        }
-
-        let translated = try await translator.translate(
-            boxes.map(\.text),
-            targetLanguage: settings.targetLanguage,
-            settings: settings
-        )
-        let renderedCG = try renderer.render(
-            source: cgImage,
-            boxes: boxes,
-            translations: translated
-        )
-        let output = UIImage(cgImage: renderedCG, scale: image.scale, orientation: image.imageOrientation)
-
-        return TranslationOutput(image: output, boxes: boxes, translations: translated, partialFailureNote: nil)
-    }
-}
-
 struct TranslationOutput: Sendable {
     let image: UIImage
     let boxes: [RecognizedTextBox]
@@ -47,17 +17,15 @@ enum BoxTranslator {
     /// "understood" list. Returns the full translation list aligned with
     /// `boxes` AND a diagnostic note if more than 20% of the attempted boxes
     /// came back unchanged in the source script.
-    /// `onDeviceDeadline` limits Apple Translation for Shortcut runs.
+    /// `deadline` limits Apple Translation for Shortcut runs.
     @MainActor
     static func translate(
         boxes: [RecognizedTextBox],
         settings: AppSettings,
-        onDeviceDeadline: Date? = nil
+        deadline: Date? = nil
     ) async throws -> (translations: [String], note: String?, skipped: Set<Int>) {
         let texts = boxes.map(\.text)
-        let understood = settings.understoodLanguages.isEmpty
-            ? [settings.targetLanguageCode]
-            : settings.understoodLanguages
+        let understood = settings.understoodLanguages
         // Constrain NL detection to languages we actually care about so a Latin
         // brand name doesn't get classified as Indonesian / Tagalog / etc. and
         // route to an unrelated translation model.
@@ -71,11 +39,11 @@ enum BoxTranslator {
         guard !toTranslate.isEmpty else { return (texts, nil, skipped) }
 
         let subset = toTranslate.map { texts[$0] }
-        let translated = try await translateSubset(
+        let translated = try await AppleTranslationService().translate(
             subset,
-            settings: settings,
-            allowedDetectionLanguages: allowedDetectionLanguages,
-            onDeviceDeadline: onDeviceDeadline
+            targetLanguageCode: settings.targetLanguageCode,
+            allowedSourceLanguages: allowedDetectionLanguages,
+            deadline: deadline
         )
 
         var output = texts
@@ -96,65 +64,11 @@ enum BoxTranslator {
         return (output, note, skipped)
     }
 
-    @MainActor
-    private static func translateSubset(
-        _ texts: [String],
-        settings: AppSettings,
-        allowedDetectionLanguages: [String],
-        onDeviceDeadline: Date?
-    ) async throws -> [String] {
-        var onDeviceError: Error?
-        if settings.preferOnDeviceTranslation, #available(iOS 18.0, *) {
-            do {
-                return try await AppleTranslationService().translate(
-                    texts,
-                    targetLanguageCode: settings.targetLanguageCode,
-                    allowedSourceLanguages: allowedDetectionLanguages,
-                    deadline: onDeviceDeadline
-                )
-            } catch {
-                // Fall through to cloud fallback. Apple Translation may fail when:
-                // model not installed, user cancelled the download prompt, no active
-                // window for hosting, or the language pair is unsupported.
-                // Keep the reason: without an API key it is the real error.
-                onDeviceError = error
-            }
-        }
-
-        do {
-            return try await TranslationService().translate(
-                texts,
-                targetLanguage: settings.targetLanguage,
-                settings: settings
-            )
-        } catch TranslationError.missingAPIKey {
-            if let onDeviceError { throw onDeviceError }
-            throw TranslationError.requestFailed(
-                "Add a Gemini (or other OpenAI-compatible) API key in Settings to use the Shortcut, or enable on-device translation with the language pair installed."
-            )
-        }
-    }
-
-    /// Build the set of language codes that NL detection is allowed to choose
-    /// among for this screenshot — the union of the user's understood list,
-    /// the target language, and the OCR script hints. Languages outside this
-    /// set are never assigned to a box, which prevents NL from labeling short
-    /// Latin tokens as Indonesian / Malay / Tagalog (all valid NL outputs but
-    /// almost never what the user means).
+    /// Languages that detection may choose among for this screenshot, which
+    /// stops it labeling short Latin tokens as Indonesian or Tagalog. Empty
+    /// (no limit) until the user has picked languages.
     static func relevantLanguageCodes(for settings: AppSettings) -> [String] {
-        var seen = Set<String>()
-        var ordered: [String] = []
-        func push(_ code: String) {
-            let trimmed = code.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { return }
-            let base = LanguageDetector.baseCode(trimmed)
-            if seen.insert(base).inserted {
-                ordered.append(base)
-            }
-        }
-        push(settings.targetLanguageCode)
-        settings.understoodLanguages.forEach(push)
-        settings.ocrLanguages.forEach(push)
-        return ordered
+        guard !settings.sourceLanguages.isEmpty else { return [] }
+        return settings.sourceLanguages + settings.understoodLanguages
     }
 }

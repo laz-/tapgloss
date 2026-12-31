@@ -62,6 +62,9 @@ final class TranslationHistory: ObservableObject {
         }
         records.removeAll()
         persist()
+        // Versions before 1.0 also kept a debug copy of every in-app run.
+        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.removeItem(at: documents.appendingPathComponent("runs", isDirectory: true))
     }
 
     private func load() {

@@ -5,21 +5,12 @@ import Translation
 
 @MainActor
 final class TranslationPipelineTests: XCTestCase {
-    func testRendersIMG4746() async throws {
-        try await runPipeline(named: "IMG_4746")
-    }
-
-    func testRendersIMG4747() async throws {
-        try await runPipeline(named: "IMG_4747")
-    }
-
     /// Offline alignment test: OCR + fake translations + render. No network, no Apple Translation.
     /// Substitutes a long Chinese phrase for every non-target box to stress-test box expansion.
     /// Probe which Apple Translation language pairs are usable on the current
     /// host (simulator or device). Helpful for diagnosing why a real translation
     /// run is skipped.
     func testAppleLanguageAvailabilityProbe() async throws {
-        guard #available(iOS 18.0, *) else { return }
         let availability = Translation.LanguageAvailability()
         let pairs: [(String, String)] = [
             ("th", "zh-Hans"),
@@ -155,9 +146,6 @@ final class TranslationPipelineTests: XCTestCase {
     /// model to be installed on the simulator (Settings → General → Language &
     /// Region → Translation Languages, or first-time use will prompt to download).
     func testRealApplePipelineIMG4780() async throws {
-        guard #available(iOS 18.0, *) else {
-            throw XCTSkip("Apple Translation programmatic session requires iOS 18+")
-        }
         let bundle = Bundle(for: Self.self)
         guard let url = bundle.url(forResource: "IMG_4780", withExtension: "PNG"),
               let data = try? Data(contentsOf: url),
@@ -283,75 +271,6 @@ final class TranslationPipelineTests: XCTestCase {
         }.joined(separator: "\n")
         let diagAttachment = XCTAttachment(string: diagnostics)
         diagAttachment.name = "\(name)-offline-diagnostics.txt"
-        diagAttachment.lifetime = .keepAlways
-        add(diagAttachment)
-    }
-
-    private func runPipeline(named name: String) async throws {
-        let bundle = Bundle(for: Self.self)
-        guard let url = bundle.url(forResource: name, withExtension: "PNG"),
-              let data = try? Data(contentsOf: url),
-              let image = UIImage(data: data) else {
-            XCTFail("Missing \(name).PNG in test bundle")
-            return
-        }
-
-        let defaults = AppSettings.fromDefaults()
-        let settings = AppSettings(
-            targetLanguage: ProcessInfo.processInfo.environment["TEST_TARGET_LANGUAGE"] ?? "Chinese",
-            targetLanguageCode: ProcessInfo.processInfo.environment["TEST_TARGET_CODE"] ?? "zh-Hans",
-            endpoint: defaults.endpoint,
-            model: ProcessInfo.processInfo.environment["TEST_MODEL"] ?? "gemini-2.5-flash",
-            ocrLanguages: defaults.ocrLanguages,
-            apiKey: defaults.apiKey,
-            preferOnDeviceTranslation: false,
-            understoodLanguages: defaults.understoodLanguages
-        )
-        XCTAssertFalse(
-            settings.apiKey.isEmpty,
-            "GEMINI_API_KEY missing — check Secrets.xcconfig and host app Info.plist"
-        )
-
-        guard let cg = image.cgImage else {
-            XCTFail("Couldn't get CGImage for \(name)")
-            return
-        }
-        let boxes = try await OCRService().recognizeText(
-            in: cg,
-            languageHints: settings.ocrLanguages
-        )
-        XCTAssertFalse(boxes.isEmpty, "OCR found no text in \(name)")
-
-        let translations = try await TranslationService().translate(
-            boxes.map(\.text),
-            targetLanguage: settings.targetLanguage,
-            settings: settings
-        )
-        XCTAssertEqual(translations.count, boxes.count, "Translation count mismatch")
-
-        let renderedCG = try ScreenshotRenderer().render(
-            source: cg,
-            boxes: boxes,
-            translations: translations
-        )
-        let rendered = UIImage(cgImage: renderedCG)
-
-        let renderedAttachment = XCTAttachment(image: rendered)
-        renderedAttachment.name = "\(name)-rendered.png"
-        renderedAttachment.lifetime = .keepAlways
-        add(renderedAttachment)
-
-        let sourceAttachment = XCTAttachment(image: image)
-        sourceAttachment.name = "\(name)-source.png"
-        sourceAttachment.lifetime = .keepAlways
-        add(sourceAttachment)
-
-        let diagnostics = zip(boxes, translations).enumerated().map { index, pair in
-            let (box, translation) = pair
-            return "[\(index)] rect=\(box.rect) src=\"\(box.text)\" dst=\"\(translation)\""
-        }.joined(separator: "\n")
-        let diagAttachment = XCTAttachment(string: diagnostics)
-        diagAttachment.name = "\(name)-diagnostics.txt"
         diagAttachment.lifetime = .keepAlways
         add(diagAttachment)
     }
