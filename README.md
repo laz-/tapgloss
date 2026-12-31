@@ -14,6 +14,10 @@ Unforeign is a free, open source screen translator. It turns a screenshot into a
 the original layout. Trigger it from any app with the Action Button or Back Tap,
 or choose an image manually inside the app.
 
+Unforeign is derived from
+[OnscreenTranslator](https://github.com/yeshengliu/OnscreenTranslator) by
+Yesheng Liu.
+
 It combines Apple Vision OCR, Apple Translation, App Intents, and a lightweight
 renderer that replaces recognized text in place. No screen recording, jailbreak,
 or private iOS APIs are required.
@@ -147,4 +151,6 @@ screenshots.
 
 ## License
 
-Unforeign is available under the [MIT License](LICENSE).
+Unforeign is available under the [MIT License](LICENSE). The original
+[OnscreenTranslator](https://github.com/yeshengliu/OnscreenTranslator) is
+copyright Yesheng Liu, under the same license.

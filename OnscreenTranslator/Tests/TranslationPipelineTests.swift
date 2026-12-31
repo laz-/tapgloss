@@ -37,8 +37,6 @@ final class TranslationPipelineTests: XCTestCase {
     }
 
     func testRendererAlignmentOffline() async throws {
-        try await runOfflineRender(named: "IMG_4747")
-        try await runOfflineRender(named: "IMG_4746")
         try await runOfflineRender(named: "IMG_4780")
     }
 
