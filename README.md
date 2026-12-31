@@ -142,6 +142,10 @@ OnscreenTranslator/
 project.yml        Xcode project definition (XcodeGen)
 ```
 
+## Privacy and support
+
+Read the [privacy policy](PRIVACY.md) or [get help](SUPPORT.md).
+
 ## Contributing
 
 Issues and focused pull requests are welcome. When reporting OCR or rendering

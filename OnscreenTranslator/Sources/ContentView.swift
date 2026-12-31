@@ -291,6 +291,11 @@ private struct SettingsView: View {
                     Text("Your screen is read and translated on this iPhone. This app doesn't send it anywhere.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
+                    Link("Privacy policy", destination: AppInfo.privacyPolicy)
+                }
+
+                Section {
+                    NavigationLink("About") { AboutView() }
                 }
             }
             .navigationTitle("Settings")

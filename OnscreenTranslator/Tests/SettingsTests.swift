@@ -25,6 +25,14 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(settings.ocrLanguages, ["ko-KR", "en-US"])
     }
 
+    func testAppBundlesItsLicenseAndPrivacyManifest() throws {
+        let license = try XCTUnwrap(AppInfo.license)
+        XCTAssertTrue(license.contains("Yesheng Liu"))
+        let url = try XCTUnwrap(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
+        let manifest = try PropertyListSerialization.propertyList(from: Data(contentsOf: url), format: nil)
+        XCTAssertEqual((manifest as? [String: Any])?["NSPrivacyTracking"] as? Bool, false)
+    }
+
     func testNoChosenLanguagesMeansNoLimits() {
         let settings = AppSettings(targetLanguageCode: "en", sourceLanguages: [], understoodLanguages: [])
         XCTAssertEqual(settings.ocrLanguages, [])
