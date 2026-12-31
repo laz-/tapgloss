@@ -18,7 +18,7 @@ targets:
     info:
       path: OnscreenTranslator/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Onscreen Translator
+        CFBundleDisplayName: Unforeign
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false

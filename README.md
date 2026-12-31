@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="OnscreenTranslator/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-180.png" width="112" alt="Onscreen Translator app icon">
-  <h1>Onscreen Translator</h1>
+  <img src="OnscreenTranslator/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-180.png" width="112" alt="Unforeign app icon">
+  <h1>Unforeign</h1>
   <p><strong>Translate what is on your iPhone screen with a Shortcut.</strong></p>
   <p>
     <img alt="Platform: iOS 26+" src="https://img.shields.io/badge/iOS-26%2B-000000?logo=apple">
@@ -10,7 +10,7 @@
   </p>
 </div>
 
-Onscreen Translator turns a screenshot into a translated image while preserving
+Unforeign is a free, open source screen translator. It turns a screenshot into a translated image while preserving
 the original layout. Trigger it from any app with the Action Button or Back Tap,
 or choose an image manually inside the app.
 
@@ -147,4 +147,4 @@ screenshots.
 
 ## License
 
-Onscreen Translator is available under the [MIT License](LICENSE).
+Unforeign is available under the [MIT License](LICENSE).

@@ -89,7 +89,7 @@ private struct TranslateView: View {
                 }
                 .padding()
             }
-            .navigationTitle("Onscreen Translator")
+            .navigationTitle("Unforeign")
             .onChange(of: selectedItem) { _, newValue in
                 Task { await loadImage(from: newValue) }
             }
