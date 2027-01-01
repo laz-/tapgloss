@@ -180,7 +180,7 @@ private struct SelectableText: UIViewRepresentable {
     }
 }
 
-private enum PhotoSaver {
+enum PhotoSaver {
     /// Returns a message describing what happened.
     static func save(_ image: UIImage) async -> String {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
