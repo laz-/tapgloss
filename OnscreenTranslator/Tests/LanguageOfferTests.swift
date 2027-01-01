@@ -12,8 +12,9 @@ final class LanguageOfferTests: XCTestCase {
 
     /// Every test screen, with only some other language turned on.
     func testEveryScreenOffersItsLanguage() async throws {
-        // Too little text to be sure of.
-        for screen in ScreenCase.all where screen.name != "picture" {
+        try await forEveryScreen { screen in
+            // Too little text to be sure of.
+            if screen.name == "picture" { return }
             let on = screen.language == "ko" ? "es" : "ko"
             let settings = AppSettings(targetLanguageCode: "en", sourceLanguages: [on], understoodLanguages: [])
             let engine = PseudoTranslationEngine(.words(2))

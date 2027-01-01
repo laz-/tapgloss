@@ -14,17 +14,6 @@ final class GeneratedScreenTests: XCTestCase {
         try await forEveryScreen { try await self.check($0) }
     }
 
-    /// Nearly all the time goes to reading the screens, so this reads a few at once.
-    func forEveryScreen(_ check: @escaping (ScreenCase) async throws -> Void) async throws {
-        try await withThrowingTaskGroup(of: Void.self) { group in
-            for (index, screen) in ScreenCase.all.enumerated() {
-                if index >= 3 { try await group.next() }
-                group.addTask { try await check(screen) }
-            }
-            try await group.waitForAll()
-        }
-    }
-
     /// On the phone a heading was read with a bullet that wasn't there, from a
     /// box that started too far left.
     func testBulletsThatAreNotThere() throws {
@@ -252,5 +241,18 @@ final class GeneratedScreenTests: XCTestCase {
             }
         }
         return stray
+    }
+}
+
+extension XCTestCase {
+    /// Nearly all the time goes to reading the screens, so this reads a few at once.
+    func forEveryScreen(_ check: @escaping (ScreenCase) async throws -> Void) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for (index, screen) in ScreenCase.all.enumerated() {
+                if index >= 3 { try await group.next() }
+                group.addTask { try await check(screen) }
+            }
+            try await group.waitForAll()
+        }
     }
 }

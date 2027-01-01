@@ -27,7 +27,7 @@ jobs:
       # Listing the simulators is slow the first time, so get that going while
       # the app compiles. Starting one that early would slow the compiler down.
       - name: Look up simulators in the background
-        run: (time xcrun simctl list devices available) > "$RUNNER_TEMP/simulators.log" 2>&1 &
+        run: xcrun simctl list devices available > /dev/null 2>&1 &
 
       # Stands in for the test texts that have no saved Apple translation. The
       # tests also run without it.
@@ -69,17 +69,16 @@ jobs:
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
             -derivedDataPath build-sim SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
 
-      # Started here rather than by xcodebuild, which would turn it off after
-      # the tests, and the screenshots would have to start it again.
-      - name: Start the simulator
+      # xcodebuild starts the simulator itself, which takes half as long as
+      # starting it here, but gives up if the list isn't ready in a minute.
+      - name: Wait for the simulator
         shell: bash
         run: |
-          cat "$RUNNER_TEMP/simulators.log"
           for _ in {1..20}; do
-            xcrun simctl list devices available | grep "iPhone 16 (" && break
+            xcrun simctl list devices available | grep "iPhone 16 (" && exit 0
             sleep 5
           done
-          xcrun simctl boot "iPhone 16" || xcrun simctl boot "$(xcrun simctl create "iPhone 16" "iPhone 16")"
+          xcrun simctl create "iPhone 16" "iPhone 16"
 
       - name: Run tests
         shell: bash
@@ -107,12 +106,16 @@ jobs:
           name: test-images
           path: test-images
 
+      # Only when started with "Run workflow", because the simulator has to
+      # start once more for this and nothing checks the pictures.
       - name: Screenshot setup and the main screen
+        if: github.event_name == 'workflow_dispatch'
         continue-on-error: true
         shell: bash
         run: |
           app=build-sim/Build/Products/Debug-iphonesimulator/OnscreenTranslator.app
           id=com.example.onscreentranslator
+          xcrun simctl boot "iPhone 16" || true
           xcrun simctl bootstatus "iPhone 16" -b
           xcrun simctl ui "iPhone 16" appearance dark
           xcrun simctl install "iPhone 16" "$app"
@@ -135,7 +138,7 @@ jobs:
           shot main-shortcut-works -didCompleteSetup YES -shortcutHasRun YES
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch'
         with:
           name: screenshots
           path: screenshots
