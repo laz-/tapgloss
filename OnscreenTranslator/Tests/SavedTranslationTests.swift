@@ -6,14 +6,14 @@ import UIKit
 /// See `SavedTranslations` for where they come from.
 extension GeneratedScreenTests {
     func testEveryScreenWithSavedTranslations() async throws {
-        for screen in ScreenCase.all {
+        try await forEveryScreen { screen in
             // Nothing saved for any text of this screen: a gap to report, not a bug.
             let known = screen.sends.contains {
                 SavedTranslationEngine.answer($0, from: screen.language, to: "en").0 != nil
             }
             guard known else {
                 for text in screen.sends { print("SAVED none | \(screen.name) | \(text) |") }
-                continue
+                return
             }
             let engine = SavedTranslationEngine(for: screen)
             let output = try await ScreenshotTranslator.translate(
@@ -26,12 +26,12 @@ extension GeneratedScreenTests {
             let attachment = XCTAttachment(image: output.image)
             attachment.name = "saved-\(screen.name)-from-\(used.map(\.rawValue).joined(separator: "-and-")).png"
             attachment.lifetime = .keepAlways
-            add(attachment)
+            self.add(attachment)
             for (box, translation) in zip(output.boxes, output.translations) {
                 guard let origin = origins[box.text] else { continue }
                 print("SAVED \(origin.rawValue) | \(screen.name) | \(box.text) | \(origin == .none ? "" : translation)")
             }
-            try checkRules(
+            try self.checkRules(
                 screen.image, boxes: output.boxes, translations: output.translations,
                 name: "\(screen.name), saved translations", screen
             )

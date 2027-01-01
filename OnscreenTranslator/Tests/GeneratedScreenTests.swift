@@ -11,7 +11,18 @@ import UIKit
 /// - the result can be read back.
 final class GeneratedScreenTests: XCTestCase {
     func testEveryScreen() async throws {
-        for screen in ScreenCase.all { try await check(screen) }
+        try await forEveryScreen { try await self.check($0) }
+    }
+
+    /// Nearly all the time goes to reading the screens, so this reads a few at once.
+    func forEveryScreen(_ check: @escaping (ScreenCase) async throws -> Void) async throws {
+        try await withThrowingTaskGroup(of: Void.self) { group in
+            for (index, screen) in ScreenCase.all.enumerated() {
+                if index >= 3 { try await group.next() }
+                group.addTask { try await check(screen) }
+            }
+            try await group.waitForAll()
+        }
     }
 
     /// On the phone a heading was read with a bullet that wasn't there, from a

@@ -1,19 +1,33 @@
 name: build
 on:
   push:
+    # Pages that aren't part of the app.
+    paths-ignore: ['*.md', 'docs/**']
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# A newer push replaces the run of an older one. On main a run that has started
+# finishes, so that frequent pushes still give an IPA.
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
-  build:
+  test:
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
+
+      # Listing the simulators is slow the first time, so get that going while
+      # the app compiles. Starting one that early would slow the compiler down.
+      - name: Look up simulators in the background
+        run: (time xcrun simctl list devices available) > "$RUNNER_TEMP/simulators.log" 2>&1 &
 
       # Stands in for the test texts that have no saved Apple translation. The
       # tests also run without it.
@@ -47,32 +61,32 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      # A fresh runner can take a while to list its simulators, and xcodebuild
-      # gives up after a minute.
-      - name: Wait for the simulator
-        shell: bash
-        run: |
-          for _ in {1..20}; do
-            xcrun simctl list devices available | grep -q "iPhone 16 (" && exit 0
-            sleep 10
-          done
-          xcrun simctl list
-          xcrun simctl create "iPhone 16" "iPhone 16"
-
       # Optimized, because the tests compare a lot of pixels.
       - name: Compile app and tests (simulator)
         shell: bash
         run: |
           xcodebuild build-for-testing -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
             -derivedDataPath build-sim SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
+
+      # Started here rather than by xcodebuild, which would turn it off after
+      # the tests, and the screenshots would have to start it again.
+      - name: Start the simulator
+        shell: bash
+        run: |
+          cat "$RUNNER_TEMP/simulators.log"
+          for _ in {1..20}; do
+            xcrun simctl list devices available | grep "iPhone 16 (" && break
+            sleep 5
+          done
+          xcrun simctl boot "iPhone 16" || xcrun simctl boot "$(xcrun simctl create "iPhone 16" "iPhone 16")"
 
       - name: Run tests
         shell: bash
         run: |
           xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
-            -resultBundlePath tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee run-tests.log | grep -E 'error:|^Test Case .*(passed|failed|skipped)|Test skipped|Executed'
+            -resultBundlePath tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee run-tests.log | grep --line-buffered -E 'error:|^Test Case .*(passed|failed|skipped)|Test skipped|Executed'
 
       - name: Report where the test translations came from
         if: always()
@@ -99,7 +113,6 @@ jobs:
         run: |
           app=build-sim/Build/Products/Debug-iphonesimulator/OnscreenTranslator.app
           id=com.example.onscreentranslator
-          xcrun simctl boot "iPhone 16" || true
           xcrun simctl bootstatus "iPhone 16" -b
           xcrun simctl ui "iPhone 16" appearance dark
           xcrun simctl install "iPhone 16" "$app"
@@ -107,8 +120,15 @@ jobs:
           shot() {
             name=$1; shift
             xcrun simctl launch --terminate-running-process "iPhone 16" $id -ocrLanguages ko-KR,es-ES "$@"
-            sleep 8
-            xcrun simctl io "iPhone 16" screenshot "screenshots/$name.png"
+            # Until nothing moves anymore.
+            sleep 3
+            for _ in {1..8}; do
+              xcrun simctl io "iPhone 16" screenshot "screenshots/$name.png"
+              new=$(md5 -q "screenshots/$name.png")
+              [ "$new" = "${old:-}" ] && break
+              old=$new
+              sleep 1
+            done
           }
           for step in 0 1 2 3; do shot "setup-$((step + 1))" -didCompleteSetup NO -setupStep $step; done
           shot main -didCompleteSetup YES
@@ -118,6 +138,30 @@ jobs:
         with:
           name: screenshots
           path: screenshots
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: logs
+          path: |
+            test.log
+            run-tests.log
+
+  # Side branches can get one with "Run workflow" on the Actions tab.
+  ipa:
+    if: github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Select Xcode 26
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
 
       # The About screen shows the run number, to tell one IPA from the next.
       - name: Build unsigned IPA
@@ -138,10 +182,7 @@ jobs:
           path: TapGloss.ipa
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: failure()
         with:
-          name: logs
-          path: |
-            test.log
-            run-tests.log
-            build.log
+          name: ipa-log
+          path: build.log

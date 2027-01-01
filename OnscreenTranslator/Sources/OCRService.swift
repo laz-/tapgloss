@@ -194,11 +194,15 @@ struct OCRService: Sendable {
             if !recognitionLanguages.isEmpty {
                 request.recognitionLanguages = recognitionLanguages
             }
-            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-            do {
-                try handler.perform([request])
-            } catch {
-                continuation.resume(throwing: error)
+            // Reading takes seconds and blocks its thread, which async code
+            // must not do: with a few screens at once everything would hang.
+            DispatchQueue.global(qos: .userInitiated).async {
+                let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+                do {
+                    try handler.perform([request])
+                } catch {
+                    continuation.resume(throwing: error)
+                }
             }
         }
     }
