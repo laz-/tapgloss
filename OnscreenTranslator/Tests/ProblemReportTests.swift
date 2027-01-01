@@ -34,6 +34,13 @@ final class ProblemReportTests: XCTestCase {
         XCTAssertEqual(query(link.url)["details"], "iOS: 27.2.1")
     }
 
+    func testEmailNamesTheSender() {
+        XCTAssertEqual(
+            ReportLink.emailBody(name: "Kim", description: "No prices", details: "iOS: 27.2.1"),
+            "No prices\n\nName: Kim\niOS: 27.2.1"
+        )
+    }
+
     func testEmailLink() throws {
         let url = try XCTUnwrap(ReportLink.email(to: "support@example.com", subject: "A & B", body: "1 + 1\n가격"))
         XCTAssertEqual(url.scheme, "mailto")

@@ -69,6 +69,10 @@ enum ReportLink {
             + "&description=\(encode(description))&details=\(encode(details))")!
     }
 
+    static func emailBody(name: String, description: String, details: String) -> String {
+        "\(description)\n\nName: \(name)\n\(details)"
+    }
+
     static func email(to address: String, subject: String, body: String) -> URL? {
         URL(string: "mailto:\(address)?subject=\(encode(subject))&body=\(encode(body))")
     }

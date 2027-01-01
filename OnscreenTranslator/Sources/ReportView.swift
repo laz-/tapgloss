@@ -11,6 +11,7 @@ struct ReportView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var problem = ""
+    @State private var name = ""
     @State private var attachesPictures = false
     @StateObject private var mail: MailAttempt
     @State private var mailScreenFailed = false
@@ -65,7 +66,7 @@ struct ReportView: View {
                 Section {
                     Button("Report on GitHub", systemImage: "globe", action: openGitHub)
                 } footer: {
-                    Text("Opens a filled-in form on github.com. You need a GitHub account, and anyone can read your report once you submit it. Pictures aren't added.")
+                    Text("Opens a filled-in form on github.com. You need a GitHub account, and anyone can read your report once you submit it. Your name and pictures aren't added.")
                 }
             }
             .navigationTitle("Report a Problem")
@@ -119,8 +120,17 @@ struct ReportView: View {
         }
     }
 
+    /// Apple lets an app leave a feedback form out of its privacy label only if
+    /// the form shows the sender's name next to everything else that is sent.
+    /// That is why email needs a name.
     private var emailSection: some View {
         Section {
+            LabeledContent("Your name") {
+                TextField("Name or nickname", text: $name)
+                    .textContentType(.name)
+                    .textInputAutocapitalization(.words)
+                    .multilineTextAlignment(.trailing)
+            }
             if canAttach {
                 Toggle("Attach the pictures", isOn: $attachesPictures)
                 if attachesPictures {
@@ -138,24 +148,28 @@ struct ReportView: View {
                 }
             }
             Button("Email the Developer", systemImage: "envelope", action: sendEmail)
+                .disabled(trimmedName.isEmpty)
             if report.hasPictures, !canAttach {
                 Button("Save the Pictures", systemImage: "square.and.arrow.down") {
                     Task { await savePictures() }
                 }
             }
         } footer: {
-            Text(emailFooter)
+            Text("Only the developer gets the report, your name and your email address. Enter a name to send it. \(emailHint)")
         }
     }
 
-    private var emailFooter: String {
-        if !report.hasPictures { return "Opens your mail app. Only the developer gets the report." }
-        if !canAttach {
-            return "Opens your mail app. Only the developer gets the report. To add the pictures, save them to Photos first and attach them there."
+    private var emailHint: String {
+        if report.hasPictures, !canAttach {
+            return "Opens your mail app. To add the pictures, save them to Photos first and attach them there."
         }
-        return attachesPictures
-            ? "Uses Apple's Mail, which can attach the pictures. Only the developer gets the report."
-            : "Opens your mail app. Only the developer gets the report."
+        return canAttach && attachesPictures
+            ? "Uses Apple's Mail, which can attach the pictures."
+            : "Opens your mail app."
+    }
+
+    private var trimmedName: String {
+        name.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// A link to a mail app can't carry pictures. Apple's email screen can, but
@@ -163,7 +177,9 @@ struct ReportView: View {
     private var canAttach: Bool { report.hasPictures && canSendMail && !mailScreenFailed }
 
     private var subject: String { "TapGloss problem (\(AppInfo.version))" }
-    private var emailBody: String { "\(description)\n\n\(details)" }
+    private var emailBody: String {
+        ReportLink.emailBody(name: trimmedName, description: description, details: details)
+    }
 
     private var pictures: [(name: String, data: Data)] {
         [("original.png", report.original), ("translated.png", report.translated)].compactMap { name, image in
