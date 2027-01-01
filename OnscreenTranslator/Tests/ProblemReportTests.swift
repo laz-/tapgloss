@@ -10,9 +10,9 @@ final class ProblemReportTests: XCTestCase {
     func testDetailsNameTheBuildAndTheLanguages() {
         let report = ProblemReport(languagePair: "KO→EN", message: "Translation timed out.")
         let details = report.details(
-            settings: AppSettings.fromDefaults().withTarget("en"), version: "1.0 (142)", system: "27.2.1", model: "iPhone18,3"
+            settings: AppSettings.fromDefaults().withTarget("en"), version: "270115 (142)", system: "27.2.1", model: "iPhone18,3"
         )
-        for line in ["TapGloss: 1.0 (142)", "iOS: 27.2.1", "Model: iPhone18,3", "Languages: KO→EN",
+        for line in ["TapGloss: 270115 (142)", "iOS: 27.2.1", "Model: iPhone18,3", "Languages: KO→EN",
                      "Translate into: en", "Message: Translation timed out."] {
             XCTAssertTrue(details.components(separatedBy: "\n").contains(line), line)
         }

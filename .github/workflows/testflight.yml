@@ -25,6 +25,8 @@ jobs:
       BUNDLE_ID: org.lazur.tapgloss
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scripts/app-version counts the commits.
 
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
@@ -37,9 +39,10 @@ jobs:
       # Signing happens at export, so no development certificate is needed.
       - name: Archive
         run: |
+          version=$(scripts/app-version)
           xcodebuild archive -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'generic/platform=iOS' -archivePath TapGloss.xcarchive \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" $version \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Sign and upload

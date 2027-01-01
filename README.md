@@ -98,6 +98,13 @@ The app is SwiftUI, with Apple's Vision for reading text, Translation for
 translating it, and App Intents for the Shortcut. Issues and pull requests are
 welcome. Remove anything private from screenshots before you post them.
 
+### Versions
+
+A version such as `270115 (97)` is the date of the newest change, as YYMMDD in
+UTC, and the number of commits up to it. The iPhone file and TestFlight share
+both, so each pair always means the same code. They come from
+[scripts/app-version](scripts/app-version).
+
 ### Test translations
 
 Apple's translation doesn't work in the simulator, so the tests replay

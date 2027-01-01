@@ -8,6 +8,7 @@ enum AppInfo {
     static let supportEmail = "tapgloss.official@gmail.com"
     static let original = URL(string: "https://github.com/yeshengliu/OnscreenTranslator")!
 
+    /// The date and the build number, such as "270115 (97)". See scripts/app-version.
     static var version: String {
         let info = Bundle.main.infoDictionary
         let version = info?["CFBundleShortVersionString"] as? String ?? "?"

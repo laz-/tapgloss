@@ -159,6 +159,8 @@ jobs:
     concurrency: ipa-${{ github.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scripts/app-version counts the commits.
 
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
@@ -168,16 +170,17 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
-      # The About screen and the Quick Look titles show the run number, to tell
+      # The About screen and the Quick Look titles show the build number, to tell
       # one IPA from the next. testflight.yml must not set SHOWS_BUILD_NUMBER.
       - name: Build unsigned IPA
         shell: bash
         run: |
+          version=$(scripts/app-version)
           xcodebuild build -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -sdk iphoneos -configuration Release -derivedDataPath build-device \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" SWIFT_ACTIVE_COMPILATION_CONDITIONS=SHOWS_BUILD_NUMBER \
+            $version SWIFT_ACTIVE_COMPILATION_CONDITIONS=SHOWS_BUILD_NUMBER \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | tail -40
-          plutil -p build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app/Info.plist | grep CFBundleVersion
+          plutil -p build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app/Info.plist | grep -E 'CFBundle(ShortVersionString|Version)"'
           grep -q -- "-DSHOWS_BUILD_NUMBER" build.log
           mkdir Payload
           cp -R build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app Payload/
