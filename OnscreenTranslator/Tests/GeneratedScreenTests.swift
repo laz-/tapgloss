@@ -76,6 +76,24 @@ final class GeneratedScreenTests: XCTestCase {
         XCTAssertLessThan(line.background.luminance, 0.5)
     }
 
+    /// A translated line can be longer than the old line in its place. It still
+    /// needs the background behind all of it.
+    func testSubtitlesStayOnTheirBackground() throws {
+        for (lines, translation) in [
+            (["No sabía que el tren", "salía tan temprano."], "I didn't know the train left so early."),
+            (["Creía que el último tren salía", "ayer."], "I thought the last train was leaving yesterday.")
+        ] {
+            let screen = Screen(background: .black)
+            screen.noise(CGRect(x: 0, y: 300, width: 1206, height: 680))
+            for (row, line) in lines.enumerated() {
+                screen.text(line, center: 603, y: 800 + CGFloat(row) * 74, size: 57, bold: true, color: .white)
+            }
+            let boxes = screen.recognized()
+            XCTAssertEqual(boxes.count, 1, "\(lines) were not read as one text")
+            try checkRules(screen.image, boxes: boxes, translations: boxes.map { _ in translation }, name: translation)
+        }
+    }
+
     /// Random cards of headings, paragraphs and prices in any colors.
     func testRandomScreens() async throws {
         var random = SeededRandom(seed: 2027)
@@ -167,10 +185,15 @@ final class GeneratedScreenTests: XCTestCase {
         let bitmap = try XCTUnwrap(ScreenBitmap(image))
         let pieces = ScreenshotRenderer.pieces(boxes, translations, bitmap: bitmap)
         var layout = TextLayout(bitmap: bitmap, pieces: pieces)
+        var onPictures: [(area: CGRect, style: TextLine)] = []
         for (index, piece) in pieces.enumerated() {
             guard let text = piece.translation else { continue }
             _ = layout.place(text, at: index, color: UIColor.black.cgColor)
             let placed = try XCTUnwrap(layout.placed.last), source = boxes[index].text
+            if !piece.style.isFlat {
+                let old = piece.lines.map(\.rect).reduce(CGRect.null) { $0.union($1) }
+                onPictures.append((placed.intersection(old), piece.style))
+            }
             if screen?.centered.contains(source) == true {
                 XCTAssertEqual(placed.midX, piece.ink.midX, accuracy: 8, "\(name): \(source) lost its centering")
             }
@@ -192,13 +215,30 @@ final class GeneratedScreenTests: XCTestCase {
         XCTAssertEqual(
             strayPixels(bitmap, after, pieces: pieces), 0, "\(name): something other than the old text was drawn over"
         )
+        // The picture must not show through behind a translation.
+        for (area, style) in onPictures {
+            let area = area.integral.intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
+            var showing = 0
+            for y in Int(area.minY)..<Int(area.maxY) {
+                for x in Int(area.minX)..<Int(area.maxX) {
+                    let old = bitmap.pixel(x, y)
+                    if old == after.pixel(x, y), old.distance(to: style.background) > ScreenBitmap.tolerance,
+                       old.distance(to: style.foreground) > ScreenBitmap.tolerance { showing += 1 }
+                }
+            }
+            XCTAssertLessThanOrEqual(showing, 20, "\(name): the picture shows through behind a translation")
+        }
     }
 
     /// Pixels that changed although they were neither plain background nor part
     /// of a replaced text: card edges, pictures, dividers, prices.
     private func strayPixels(_ before: ScreenBitmap, _ after: ScreenBitmap, pieces: [Piece]) -> Int {
-        let replaced = pieces.filter { $0.translation != nil }.flatMap { piece in
-            piece.lines.map { ($0.isFlat ? $0.ink : $0.rect.union($0.ink)).insetBy(dx: -9, dy: -9) }
+        let replaced = pieces.filter { $0.translation != nil }.flatMap { piece -> [CGRect] in
+            let areas = piece.lines.map { $0.isFlat ? $0.ink : $0.rect.union($0.ink) }
+            // On a picture the translation may use all of the old paragraph's
+            // area, also next to a short line.
+            let whole = areas.reduce(CGRect.null) { $0.union($1) }
+            return (piece.style.isFlat ? areas : [whole]).map { $0.insetBy(dx: -9, dy: -9) }
         }
         let backgrounds = pieces.filter { $0.translation != nil }.map(\.style.background)
         var stray = 0
