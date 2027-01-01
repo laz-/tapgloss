@@ -17,6 +17,26 @@ behind it, such as `97.120`. Settings → About shows the whole version, and
 Keep to dates: the App Store doesn't accept a lower version than the one it
 has, so there's no way back to `1.0`.
 
+## Make a release candidate
+
+A release candidate is a build that someone is going to install: an iPhone file
+that gets handed over, or anything sent to TestFlight. Every one comes with
+screenshots of the app's screens, in light and dark.
+
+- **iPhone file:** start **Run workflow** on the
+  [build](https://github.com/laz-/tapgloss/actions/workflows/build.yml) page, on
+  `main`. Share that run, not the one a push started, which has no screenshots.
+- **TestFlight:** the steps below take them too.
+
+Under Artifacts on the run's page, `all-screens.png` opens in the browser and
+shows everything at once. `screenshots` has the full-size pictures. Look through
+them before sharing the build. They come from a simulator, where languages
+can't be downloaded, and the translations shown are saved ones of made-up
+screens.
+
+[ScreenshotTests.swift](../OnscreenTranslator/Screenshots/ScreenshotTests.swift)
+lists the screens. Add new ones there.
+
 ## Share a build on TestFlight
 
 1. Wait until the [build](https://github.com/laz-/tapgloss/actions/workflows/build.yml)

@@ -16,6 +16,9 @@ targets:
   OnscreenTranslator:
     type: application
     platform: iOS
+    # Without the screenshots, which only release candidates need.
+    scheme:
+      testTargets: [OnscreenTranslatorTests]
     sources:
       - path: OnscreenTranslator/Sources
       - path: OnscreenTranslator/Resources
@@ -117,3 +120,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).share
         DEVELOPMENT_TEAM: ""
         TARGETED_DEVICE_FAMILY: "1"
+  ScreenshotTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: OnscreenTranslator/Screenshots
+    dependencies:
+      - target: OnscreenTranslator
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.onscreentranslator.screenshots
+        DEVELOPMENT_TEAM: ""
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Screenshots:
+    build:
+      targets:
+        OnscreenTranslator: all
+    test:
+      targets: [OnscreenTranslatorTests, ScreenshotTests]
