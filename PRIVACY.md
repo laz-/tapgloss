@@ -1,14 +1,14 @@
-# Unforeign privacy policy
+# TapGloss privacy policy
 
 Last updated: December 31, 2026
 
-**Unforeign doesn't collect any data about you.** The app has no account, ads,
+**TapGloss doesn't collect any data about you.** The app has no account, ads,
 analytics or server, and its developer never receives your screenshots, their
 text or your translations.
 
 ## What happens to your screen
 
-When you run the Shortcut or choose an image, Unforeign reads the text and
+When you run the Shortcut or choose an image, TapGloss reads the text and
 translates it on your iPhone, using Apple's text recognition and translation.
 The app only sees the screenshot your Shortcut passes to it, or the image you
 choose. It can't watch your screen.
@@ -50,6 +50,6 @@ app open websites, such as GitHub, that have their own privacy policies.
 ## Changes and questions
 
 Changes to this policy appear on this page, and its
-[history](https://github.com/laz-/unforeign/commits/main/PRIVACY.md) is public.
-Ask questions in [GitHub Issues](https://github.com/laz-/unforeign/issues).
+[history](https://github.com/laz-/tapgloss/commits/main/PRIVACY.md) is public.
+Ask questions in [GitHub Issues](https://github.com/laz-/tapgloss/issues).
 Issues are public, so leave out anything private.

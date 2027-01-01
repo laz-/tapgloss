@@ -91,7 +91,7 @@ private struct LanguagesStep: View {
                 Text("Choose the languages you see on your screen. A few is best, because the app checks each piece of text against all of them.")
             }
         }
-        .navigationTitle("Welcome to Unforeign")
+        .navigationTitle("Welcome to TapGloss")
     }
 }
 

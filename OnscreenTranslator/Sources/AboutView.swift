@@ -1,9 +1,9 @@
 import SwiftUI
 
 enum AppInfo {
-    static let source = URL(string: "https://github.com/laz-/unforeign")!
-    static let privacyPolicy = URL(string: "https://github.com/laz-/unforeign/blob/main/PRIVACY.md")!
-    static let support = URL(string: "https://github.com/laz-/unforeign/blob/main/SUPPORT.md")!
+    static let source = URL(string: "https://github.com/laz-/tapgloss")!
+    static let privacyPolicy = URL(string: "https://github.com/laz-/tapgloss/blob/main/PRIVACY.md")!
+    static let support = URL(string: "https://github.com/laz-/tapgloss/blob/main/SUPPORT.md")!
     static let original = URL(string: "https://github.com/yeshengliu/OnscreenTranslator")!
 
     static var version: String {
@@ -26,7 +26,7 @@ struct AboutView: View {
             Section {
                 LabeledContent("Version", value: AppInfo.version)
             } footer: {
-                Text("Unforeign is free and open source.")
+                Text("A free, open source screen translator. It turns a screenshot into a translated image with the same layout.")
             }
 
             Section {
@@ -41,7 +41,7 @@ struct AboutView: View {
             } header: {
                 Text("Credits")
             } footer: {
-                Text("Unforeign is derived from OnscreenTranslator by Yesheng Liu.")
+                Text("TapGloss is derived from OnscreenTranslator by Yesheng Liu.")
             }
         }
         .navigationTitle("About")

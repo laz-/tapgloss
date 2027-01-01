@@ -1,7 +1,7 @@
-# Unforeign support
+# TapGloss support
 
 Report a problem or ask a question in
-[GitHub Issues](https://github.com/laz-/unforeign/issues/new). You need a free
+[GitHub Issues](https://github.com/laz-/tapgloss/issues/new). You need a free
 GitHub account.
 
 Issues are public. Before you attach a screenshot, remove names, messages,
@@ -12,7 +12,7 @@ Settings → About, the two languages, and the exact error message.
 
 ## Common problems
 
-**It says a language isn't downloaded.** Open Unforeign, go to Settings →
+**It says a language isn't downloaded.** Open TapGloss, go to Settings →
 Downloads and download it. This needs an internet connection once.
 
 **Some text isn't translated.** Check that its language is on under Settings →

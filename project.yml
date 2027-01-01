@@ -20,7 +20,7 @@ targets:
     info:
       path: OnscreenTranslator/Resources/Info.plist
       properties:
-        CFBundleDisplayName: Unforeign
+        CFBundleDisplayName: TapGloss
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
