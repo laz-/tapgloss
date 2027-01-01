@@ -3,10 +3,10 @@ import XCTest
 
 final class LanguageOfferTests: XCTestCase {
     private func offer(
-        _ texts: [String], on: [String] = ["ko"], into target: String = "en", declined: [String] = []
+        _ texts: [String], on: [String] = ["ko"], into target: String = "en", offers: Bool = true
     ) -> String? {
         LanguageFinder.languageToOffer(in: texts, settings: AppSettings(
-            targetLanguageCode: target, sourceLanguages: on, understoodLanguages: [], declinedLanguages: declined
+            targetLanguageCode: target, sourceLanguages: on, understoodLanguages: [], offersLanguages: offers
         ))?.code
     }
 
@@ -33,7 +33,7 @@ final class LanguageOfferTests: XCTestCase {
         XCTAssertEqual(offer(spanish), "es")
         XCTAssertNil(offer(spanish, on: ["es"]), "already on")
         XCTAssertNil(offer(spanish, into: "es"), "the user's own language")
-        XCTAssertNil(offer(spanish, declined: ["es"]), "turned down before")
+        XCTAssertNil(offer(spanish, offers: false), "switched off")
         XCTAssertNil(offer(spanish, on: []), "no languages chosen means all of them")
 
         XCTAssertNil(offer(["Tomorrow we open the new shop around the corner"]))
@@ -59,11 +59,27 @@ final class LanguageOfferTests: XCTestCase {
     func testAnswersAreRemembered() {
         let store = SettingsStore.shared
         let on = store.sourceLanguageCodes
-        defer { store.sourceLanguageCodes = on }
+        defer {
+            store.sourceLanguageCodes = on
+            store.offersLanguages = true
+        }
         store.turnOn("th")
         store.turnOn("th")
         XCTAssertEqual(AppSettings.fromDefaults().sourceLanguages.filter { $0 == "th" }, ["th"])
-        store.stopOffering("vi")
-        XCTAssertTrue(AppSettings.fromDefaults().declinedLanguages.contains("vi"))
+        store.offersLanguages = false
+        XCTAssertFalse(AppSettings.fromDefaults().offersLanguages)
+        store.offersLanguages = true
+        XCTAssertTrue(AppSettings.fromDefaults().offersLanguages)
+    }
+
+    /// "Don't Ask Again" was first kept for each language, with no way back.
+    func testEarlierAnswersSwitchOffersOff() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: #function))
+        defaults.removePersistentDomain(forName: #function)
+        XCTAssertTrue(AppSettings.fromDefaults(defaults).offersLanguages, "on by default")
+        defaults.set("ja", forKey: Keys.declinedLanguages)
+        XCTAssertFalse(AppSettings.fromDefaults(defaults).offersLanguages)
+        defaults.set(true, forKey: Keys.offersLanguages)
+        XCTAssertTrue(AppSettings.fromDefaults(defaults).offersLanguages, "switched back on in Settings")
     }
 }

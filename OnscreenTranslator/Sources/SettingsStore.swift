@@ -27,19 +27,18 @@ final class SettingsStore: ObservableObject {
         }
     }
 
-    /// Languages the user doesn't want to be offered again.
-    private(set) var declinedLanguageCodes: [String] {
-        didSet {
-            UserDefaults.standard.set(declinedLanguageCodes.joined(separator: ","), forKey: Keys.declinedLanguages)
-        }
+    /// Whether to offer the language of a screen when it's off.
+    @Published var offersLanguages: Bool {
+        didSet { UserDefaults.standard.set(offersLanguages, forKey: Keys.offersLanguages) }
+    }
+
+    /// Whether the Translate tab asks for Shortcut setup until the Shortcut has run.
+    @Published var remindsAboutShortcut: Bool {
+        didSet { UserDefaults.standard.set(remindsAboutShortcut, forKey: Keys.remindsAboutShortcut) }
     }
 
     func turnOn(_ code: String) {
         if !sourceLanguageCodes.contains(code) { sourceLanguageCodes.append(code) }
-    }
-
-    func stopOffering(_ code: String) {
-        if !declinedLanguageCodes.contains(code) { declinedLanguageCodes.append(code) }
     }
 
     @Published var saveHistory: Bool {
@@ -55,7 +54,8 @@ final class SettingsStore: ObservableObject {
         targetLanguageCode = settings.targetLanguageCode
         sourceLanguageCodes = settings.sourceLanguages
         understoodLanguageCodes = settings.understoodLanguages.filter { $0 != settings.targetLanguageCode }
-        declinedLanguageCodes = settings.declinedLanguages
+        offersLanguages = settings.offersLanguages
+        remindsAboutShortcut = UserDefaults.standard.object(forKey: Keys.remindsAboutShortcut) as? Bool ?? true
         saveHistory = AppSettings.savesHistory
         includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
     }
@@ -65,7 +65,7 @@ final class SettingsStore: ObservableObject {
             targetLanguageCode: targetLanguageCode,
             sourceLanguages: sourceLanguageCodes,
             understoodLanguages: understoodLanguageCodes,
-            declinedLanguages: declinedLanguageCodes
+            offersLanguages: offersLanguages
         )
     }
 }
@@ -76,8 +76,8 @@ struct AppSettings: Sendable {
     let sourceLanguages: [String]
     /// Languages to leave alone. Always includes the target language.
     let understoodLanguages: [String]
-    /// Languages not to offer when a screen turns out to be in them.
-    let declinedLanguages: [String]
+    /// Whether to offer the language of a screen when it's off.
+    let offersLanguages: Bool
 
     var targetLanguage: String { SupportedLanguage.promptName(forCode: targetLanguageCode) }
 
@@ -92,9 +92,9 @@ struct AppSettings: Sendable {
 
     init(
         targetLanguageCode: String, sourceLanguages: [String], understoodLanguages: [String],
-        declinedLanguages: [String] = []
+        offersLanguages: Bool = true
     ) {
-        self.declinedLanguages = declinedLanguages
+        self.offersLanguages = offersLanguages
         self.targetLanguageCode = targetLanguageCode
         self.sourceLanguages = sourceLanguages.filter { $0 != targetLanguageCode }
         self.understoodLanguages = [targetLanguageCode] + understoodLanguages.filter { $0 != targetLanguageCode }
@@ -103,7 +103,7 @@ struct AppSettings: Sendable {
     func withTarget(_ code: String) -> AppSettings {
         AppSettings(
             targetLanguageCode: code, sourceLanguages: sourceLanguages,
-            understoodLanguages: understoodLanguages, declinedLanguages: declinedLanguages
+            understoodLanguages: understoodLanguages, offersLanguages: offersLanguages
         )
     }
 
@@ -118,7 +118,9 @@ struct AppSettings: Sendable {
                 ?? SupportedLanguage.deviceDefault.code,
             sourceLanguages: codes(Keys.ocrLanguages),
             understoodLanguages: codes(Keys.understoodLanguages),
-            declinedLanguages: codes(Keys.declinedLanguages)
+            // "Don't Ask Again" used to be kept for each language, out of sight.
+            offersLanguages: defaults.object(forKey: Keys.offersLanguages) as? Bool
+                ?? codes(Keys.declinedLanguages).isEmpty
         )
     }
 
@@ -134,6 +136,9 @@ enum Keys {
     static let targetLanguageCode = "targetLanguageCode"
     static let ocrLanguages = "ocrLanguages"
     static let understoodLanguages = "understoodLanguages"
+    static let offersLanguages = "offersLanguages"
+    static let remindsAboutShortcut = "remindsAboutShortcut"
+    /// Only read, for answers given before `offersLanguages` existed.
     static let declinedLanguages = "declinedLanguages"
     static let history = "translationHistory"
     static let saveHistory = "saveShortcutRunsToHistory"

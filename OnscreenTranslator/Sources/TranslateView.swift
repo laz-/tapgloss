@@ -55,7 +55,7 @@ struct TranslateView: View {
                         retry(offer.image)
                     }
                     Button("Don't Ask Again") {
-                        settings.stopOffering(offer.code)
+                        settings.offersLanguages = false
                         retry(offer.image)
                     }
                     Button("Cancel", role: .cancel) {}
@@ -107,7 +107,8 @@ struct TranslateView: View {
     }
 
     /// Asks for setup until a Shortcut has sent a screenshot. After that it's
-    /// only a reminder, and setup stays in Settings.
+    /// only a reminder, and setup stays in Settings. "Don't Remind Me" can be
+    /// undone there too.
     @ViewBuilder
     private var onePress: some View {
         if shortcutHasRun {
@@ -115,31 +116,42 @@ struct TranslateView: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            Button { showsSetup = true } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "button.programmable")
-                        .font(.title2)
-                        .foregroundStyle(.tint)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Set up one-press translation")
-                            .font(.headline)
-                            .foregroundStyle(Color.primary)
-                        Text("Translate any screen without leaving the app you're in.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
+        } else if settings.remindsAboutShortcut {
+            VStack(spacing: 10) {
+                setupCard
+                Button("Don't Remind Me") {
+                    withAnimation { settings.remindsAboutShortcut = false }
                 }
-                .padding()
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
-            .buttonStyle(.plain)
         }
+    }
+
+    private var setupCard: some View {
+        Button { showsSetup = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "button.programmable")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Set up one-press translation")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                    Text("Translate any screen without leaving the app you're in.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding()
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
     }
 
     private var chooser: some View {

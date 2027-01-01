@@ -31,6 +31,7 @@ struct ContentView: View {
 private struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @ObservedObject private var catalog = LanguageCatalog.shared
+    @AppStorage(Keys.shortcutHasRun) private var shortcutHasRun = false
 
     private func summary(_ codes: [String]) -> String {
         switch codes.count {
@@ -66,10 +67,11 @@ private struct SettingsView: View {
                             $0 != settings.targetLanguageCode
                         }))
                     }
+                    Toggle("Offer languages that are off", isOn: $settings.offersLanguages)
                 } header: {
                     Text("Languages")
                 } footer: {
-                    Text("Use Never translate for other languages you can read.")
+                    Text("Use Never translate for other languages you can read. TapGloss can offer to turn a language on when it sees one that's off.")
                 }
 
                 Section("Downloads") {
@@ -78,6 +80,10 @@ private struct SettingsView: View {
 
                 Section {
                     NavigationLink("Set up one-press translation") { ShortcutSetupPage() }
+                    // The reminder stops for good once the Shortcut has run.
+                    if !shortcutHasRun {
+                        Toggle("Remind me to set it up", isOn: $settings.remindsAboutShortcut)
+                    }
                     Toggle("Include original screenshot", isOn: $settings.includeOriginalInResult)
                 } header: {
                     Text("Shortcut")

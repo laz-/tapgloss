@@ -111,7 +111,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         )
         return await MainActor.run {
             let store = SettingsStore.shared
-            if choice == turnOn { store.turnOn(code) } else { store.stopOffering(code) }
+            if choice == turnOn { store.turnOn(code) } else { store.offersLanguages = false }
             return store.snapshot()
         }
     }
