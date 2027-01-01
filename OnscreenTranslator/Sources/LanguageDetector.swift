@@ -118,16 +118,17 @@ enum LanguageDetector {
     static func shouldSkipTranslation(_ text: String) -> Bool {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return true }
-        // Pure numeric / currency / percentage / time / unit. The negative
-        // guard rejects strings that contain CJK or Thai *letters* — the
-        // currency-symbol U+0E3F (฿) lives in the Thai block but is a symbol,
-        // not a letter, so `฿164` correctly passes through.
+        // Pure numeric / currency / percentage / time / unit. Longer words
+        // after a number ("3 días") are language, unless they are a known unit.
+        // `฿164` passes: the currency sign lives in the Thai block but is a
+        // symbol, not a letter.
         let numericPattern = #"^[\p{Sc}]?[\d][\d,.\s:/%\-+×x]*[\p{Sc}\w]{0,4}$"#
         if trimmed.range(of: numericPattern, options: .regularExpression) != nil,
            !trimmed.unicodeScalars.contains(where: {
                CharacterSet.letters.contains($0) && (Self.isCJK($0) || Self.isThai($0))
            }) {
-            return true
+            let word = trimmed.reversed().prefix { $0.isLetter }
+            if word.count <= 2 || units.contains(String(word.reversed()).lowercased()) { return true }
         }
         // Short letter+number tokens are overwhelmingly status-bar OCR
         // artifacts ("ล 72" from the cellular/battery icons) or product/model
@@ -148,33 +149,45 @@ enum LanguageDetector {
            compact.count <= 7 {
             return true
         }
-        // URLs / emails / handles.
-        if trimmed.lowercased().hasPrefix("http://") || trimmed.lowercased().hasPrefix("https://") {
-            return true
-        }
-        if trimmed.contains("@"), trimmed.contains(".") {
-            // Looks like email or domain handle.
-            return true
-        }
-        if trimmed.hasPrefix("#") || trimmed.hasPrefix("@") {
-            let body = String(trimmed.dropFirst())
-            // Social handles are ASCII identifiers. Treating every Unicode
-            // letter as handle-safe makes strings such as
-            // "@cosmeベストコスメアワード2025" skip their Japanese text.
-            if body.unicodeScalars.allSatisfy({
-                $0.value < 128
-                    && (CharacterSet.alphanumerics.contains($0) || $0 == "_")
-            }) {
-                return true
-            }
-        }
-        return false
+        // Links, emails, handles and codes, as long as there is nothing else.
+        // A sentence with one of them in it still needs translating.
+        return trimmed.split(whereSeparator: \.isWhitespace).allSatisfy { isIdentifier(String($0)) }
     }
 
+    private static let units: Set<String> = [
+        "kcal", "mbps", "gbps", "kbps", "fps", "rpm", "bpm", "dpi", "ppm", "mph", "kmh", "kwh", "mah", "mhz", "ghz",
+        "usd", "eur", "gbp", "jpy", "krw", "cny", "thb", "vnd", "inr", "mxn", "brl", "chf", "cad", "aud"
+    ]
+
+    /// A word that is the same in every language. These are ASCII, so that
+    /// "@cosmeベストコスメ" or "#여름" is still translated.
+    private static func isIdentifier(_ word: String) -> Bool {
+        guard word.unicodeScalars.allSatisfy({ $0.value < 128 }) else { return false }
+        let patterns = [
+            #"^(?i:https?://|www\.)\S+$"#,
+            #"^[\w.+-]+@[\w-]+(\.[\w-]+)+$"#,
+            // "shop.example.com" and "shop.es/help", but not "end.Next", where
+            // the space after a full stop was missed.
+            #"^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}/\S*$"#,
+            #"^[a-z0-9-]+(\.[a-z0-9-]+)*\.(com|org|net|io|app|dev|co|info|es|fr|de|it|pt|br|nl|pl|ru|ua|tr|jp|kr|cn|tw|hk|th|vn|id|in|uk|eu)$"#,
+            #"^[@#][A-Za-z0-9_.]+$"#,
+            #"^[A-Za-z0-9]+(_[A-Za-z0-9]+)+$"#,
+            // Order, flight and product codes: capitals with a digit.
+            #"^(?=.*[A-Z])(?=.*\d)[A-Z0-9]+([-/][A-Z0-9]+)*$"#
+        ]
+        return patterns.contains { word.range(of: $0, options: .regularExpression) != nil }
+    }
+
+    /// Words of one letter that make a whole button, tab or weekday.
+    private static let shortWords = Set("是否好有无無开開关關买買卖賣赞讚네예홈앱찜위뒤앞끝안밖월화수목금토일")
+
     /// One letter is too little to go on. It is usually a unit, as in the price
-    /// "480円", or a stray glyph, so the text stays as it is on the screen.
+    /// "480円", or an icon read as a letter, so the text stays as it is on the
+    /// screen, unless it is a known word.
     static func hasEnoughLetters(_ text: String) -> Bool {
-        text.unicodeScalars.filter { CharacterSet.letters.contains($0) || isCJK($0) }.count >= 2
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.count == 1, let letter = trimmed.first, shortWords.contains(letter) { return true }
+        return text.unicodeScalars.filter { CharacterSet.letters.contains($0) || isCJK($0) }.count >= 2
     }
 
     /// Returns indices of `texts` that should be translated, given a set of language codes

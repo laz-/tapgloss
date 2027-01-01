@@ -27,7 +27,7 @@ struct ScreenCase {
     static let all: [ScreenCase] = [
         menu, trail, chat(dark: false), chat(dark: true), alert, settings(dark: false), settings(dark: true),
         shop, thaiArticle, picture, koreanComic
-    ]
+    ] + everyday
 
     // MARK: - Sample screenshots
 

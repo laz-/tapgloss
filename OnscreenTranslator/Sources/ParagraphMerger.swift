@@ -5,7 +5,9 @@ import Foundation
 /// as one piece. Separate items, such as headings and menu rows, stay apart.
 enum ParagraphMerger {
     static func merge(_ lines: [TextLine], confidences: [Float]) -> [RecognizedTextBox] {
-        let order = lines.indices.sorted { lines[$0].ink.minY < lines[$1].ink.minY }
+        let order = lines.indices
+            .filter { index in !lines.contains { isReading(lines[index], of: $0) } }
+            .sorted { lines[$0].ink.minY < lines[$1].ink.minY }
         var groups: [(lines: [TextLine], confidence: Float)] = []
         for index in order {
             let line = lines[index]
@@ -45,9 +47,12 @@ enum ParagraphMerger {
 
         let sameLeft = abs(last.ink.minX - next.ink.minX) <= size * 0.6
         let sameCenter = abs(last.ink.midX - next.ink.midX) <= size * 0.4
-        guard sameLeft || sameCenter else { return false }
+        // Arabic and Hebrew lines start at the right.
+        let sameRight = isRightToLeft(next.text) && abs(last.ink.maxX - next.ink.maxX) <= size * 0.6
+        guard sameLeft || sameCenter || sameRight else { return false }
 
         // Prices, times and numbered or bulleted items stand on their own.
+        if endsSentence(last, number: next) { return true }
         guard !isAmount(last.text), !isAmount(next.text),
               next.text.range(of: #"^([•·・●▪◦*–-]\s*|\d{1,2}[.)]\s)"#, options: .regularExpression) == nil
         else { return false }
@@ -88,9 +93,47 @@ enum ParagraphMerger {
         guard spare <= needed else { return false }
         // Two short capitalized lines are more likely two labels.
         if CharacterSet.uppercaseLetters.contains(first), CharacterSet.letters.contains(end) {
-            return last.ink.width >= size * 12
+            return last.ink.width >= size * 12 || endsOpen(last.text)
         }
         return true
+    }
+
+    /// "The bridge was finished in | 1897." A price below a name has no full
+    /// stop, and a name is rarely this long.
+    private static func endsSentence(_ last: TextLine, number next: TextLine) -> Bool {
+        guard isAmount(next.text), !isAmount(last.text), let end = next.text.last, ".!?。！？".contains(end),
+              let before = last.text.last, !".!?。！？:：".contains(before) else { return false }
+        return last.ink.width >= last.fontSize * 12 && last.ink.width > next.ink.width
+    }
+
+    /// Words that can't end a label, so the next line goes on even if it starts
+    /// with a capital: "Nos vemos en | Madrid".
+    private static let openWords: Set<String> = [
+        "a", "al", "an", "and", "at", "au", "aux", "auf", "aus", "avec", "bei", "by", "com", "con", "da", "das", "de",
+        "dein", "deine", "del", "dem", "den", "der", "des", "di", "die", "do", "du", "durch", "e", "ein", "eine", "einem",
+        "einen", "einer", "el", "em", "en", "et", "for", "from", "für", "il", "im", "in", "la", "las", "le", "les", "los",
+        "mein", "meine", "mit", "nach", "no", "o", "oder", "of", "on", "or", "ou", "para", "per", "por", "pour", "sur",
+        "the", "to", "u", "um", "un", "una", "und", "une", "van", "voor", "vom", "von", "with", "y", "zu", "zum", "zur"
+    ]
+
+    private static func endsOpen(_ text: String) -> Bool {
+        guard let word = text.split(whereSeparator: \.isWhitespace).last else { return false }
+        return word.last == "," || openWords.contains(String(word))
+    }
+
+    private static func isRightToLeft(_ text: String) -> Bool {
+        [.arabic, .hebrew].contains(LanguageDetector.dominantScript(of: text))
+    }
+
+    /// Furigana: small kana right above the kanji it spells out. Translated on
+    /// its own it would say the same word twice.
+    private static func isReading(_ small: TextLine, of line: TextLine) -> Bool {
+        small.fontSize <= line.fontSize * 0.62
+            && small.text.unicodeScalars.allSatisfy { (0x3040...0x30FF).contains($0.value) || $0 == " " }
+            && line.text.unicodeScalars.contains { (0x4E00...0x9FFF).contains($0.value) }
+            && small.ink.maxY <= line.ink.minY + line.fontSize * 0.2
+            && line.ink.minY - small.ink.maxY <= small.fontSize * 0.6
+            && small.ink.minX >= line.ink.minX - small.fontSize && small.ink.maxX <= line.ink.maxX + small.fontSize
     }
 
     private static func isAmount(_ text: String) -> Bool {
@@ -109,7 +152,9 @@ enum ParagraphMerger {
         return lines.map(\.text).reduce(into: "") { result, text in
             let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
             if let end = result.unicodeScalars.last, let start = text.unicodeScalars.first {
-                let isHyphenated = end == "-" && CharacterSet.lowercaseLetters.contains(start)
+                let isHyphenated = endsInHyphen(result) && CharacterSet.letters.contains(start)
+                    && !["und", "oder", "y", "e", "o", "ou", "and", "or"].contains(String(text.prefix { $0.isLetter }))
+                if isHyphenated, splitsWord(before: text) { result.removeLast() }
                 let splitsKoreanWord = !keepsKoreanWords && KoreanLineJoiner.isHangul(text.first)
                     && !KoreanLineJoiner.needsSpace(between: result, and: text)
                 if !isHyphenated, !splitsKoreanWord, !SystemText.isUnspaced(end), !SystemText.isUnspaced(start) {
@@ -118,5 +163,18 @@ enum ParagraphMerger {
             }
             result += text
         }
+    }
+
+    private static func endsInHyphen(_ text: String) -> Bool {
+        guard let last = text.last, "-‐\u{AD}".contains(last) else { return false }
+        return text.dropLast().last?.isLetter == true
+    }
+
+    /// Whether the hyphen is only there because of the wrap ("desa-|rrollo").
+    /// It belongs to the word in "Nord-|Süd" and "peut-|être".
+    private static func splitsWord(before next: String) -> Bool {
+        guard next.first?.isLowercase == true else { return false }
+        return !["être", "il", "ils", "elle", "elles", "vous", "nous", "je", "moi", "toi", "lui", "là", "même", "mêmes"]
+            .contains(String(next.prefix { $0.isLetter }))
     }
 }
