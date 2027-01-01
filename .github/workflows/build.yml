@@ -7,7 +7,7 @@ jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
@@ -49,7 +49,7 @@ jobs:
         continue-on-error: true
         run: xcrun xcresulttool export attachments --path tests.xcresult --output-path test-images
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: test-images
@@ -75,7 +75,7 @@ jobs:
           for step in 0 1 2 3; do shot "setup-$((step + 1))" -didCompleteSetup NO -setupStep $step; done
           shot main -didCompleteSetup YES
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: screenshots
@@ -91,12 +91,12 @@ jobs:
           cp -R build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app Payload/
           zip -qr TapGloss.ipa Payload
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ipa
           path: TapGloss.ipa
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: logs

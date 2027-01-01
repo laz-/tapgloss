@@ -22,7 +22,7 @@ jobs:
       # Sideloaded builds keep the ID in project.yml, so they update in place.
       BUNDLE_ID: org.lazur.tapgloss
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
