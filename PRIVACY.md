@@ -1,6 +1,6 @@
 # TapGloss privacy policy
 
-Last updated: December 31, 2026
+Last updated: January 1, 2027
 
 **TapGloss doesn't collect any data about you.** The app has no account, ads,
 analytics or server, and its developer never receives your screenshots, their
@@ -10,8 +10,9 @@ text or your translations.
 
 When you run the Shortcut or choose an image, TapGloss reads the text and
 translates it on your iPhone, using Apple's text recognition and translation.
-The app only sees the screenshot your Shortcut passes to it, or the image you
-choose. It can't watch your screen.
+The app only sees the screenshot your Shortcut passes to it, or an image you
+choose, paste or share to it. It can't watch your screen. When you share an image
+to TapGloss, iOS gives it a copy, which it deletes as soon as it has read it.
 
 ## What the app keeps on your iPhone
 

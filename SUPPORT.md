@@ -19,9 +19,13 @@ Downloads and download it. This needs an internet connection once.
 Translate from, and isn't on under Never translate. Stylized, tiny or
 low-contrast text can be missed.
 
+**It says there's nothing to translate.** The text is already in your language or
+one you chose to leave alone, or its language isn't on under Settings →
+Translate from.
+
 **The Action Button does nothing.** In the iPhone's Settings → Action Button,
 choose Shortcut and pick the one you made. The steps for making it are in the
-app's Translate tab, under "Shortcut?".
+app's Translate tab, under "Set up one-press translation".
 
 **The first run after a restart is slow or fails.** iOS may still be starting
 its translation service. Wait a moment and try again.

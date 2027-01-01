@@ -18,7 +18,7 @@ GitHub.
 - **Everything stays in place.** Each translation sits where the original text
   was. Swipe to see the original.
 - **Several languages at once.** Pick the ones you run into.
-- **History, if you want it.** Tap a saved screen to flip between the
+- **History, if you want it.** Search past screens, tap one to flip between the
   translation and the original, or copy the text.
 
 ## Get it
@@ -47,7 +47,8 @@ Shortcut:
 To run it, choose the Shortcut in **Settings → Action Button**. No Action
 Button? Use **Settings → Accessibility → Touch → Back Tap**.
 
-You can also translate a saved screenshot from inside the app.
+Already have a picture? Share it to TapGloss from Photos, or choose or paste it in
+the app.
 
 ## Good to know
 
