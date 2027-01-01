@@ -119,12 +119,15 @@ jobs:
           name: screenshots
           path: screenshots
 
+      # The About screen shows the run number, to tell one IPA from the next.
       - name: Build unsigned IPA
         shell: bash
         run: |
           xcodebuild build -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -sdk iphoneos -configuration Release -derivedDataPath build-device \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build.log | tail -40
+          plutil -p build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app/Info.plist | grep CFBundleVersion
           mkdir Payload
           cp -R build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app Payload/
           zip -qr TapGloss.ipa Payload
