@@ -6,12 +6,11 @@ import NaturalLanguage
 /// offer costs little, and a wrong one is a nuisance.
 enum LanguageFinder {
     static func languageToOffer(in texts: [String], settings: AppSettings) -> SupportedLanguage? {
-        guard !settings.sourceLanguages.isEmpty else { return nil }
+        guard settings.offersLanguages, !settings.sourceLanguages.isEmpty else { return nil }
         let known = Set((settings.sourceLanguages + settings.understoodLanguages).map(LanguageDetector.baseCode))
         guard let code = mainLanguage(of: texts),
               !known.contains(LanguageDetector.baseCode(code)),
-              let language = SupportedLanguage.all.first(where: { $0.code == code }),
-              !settings.declinedLanguages.contains(language.code) else { return nil }
+              let language = SupportedLanguage.all.first(where: { $0.code == code }) else { return nil }
         // Without kana or much text, Chinese and Japanese look alike.
         if code.hasPrefix("zh"), known.contains("ja") { return nil }
         return language

@@ -116,14 +116,17 @@ private struct LanguagesStep: View {
 }
 
 private struct DownloadsStep: View {
+    @StateObject private var downloads = LanguageDownloads()
+
     var body: some View {
         List {
             Section {
-                LanguageDownloadRows()
+                SourceDownloadRows(downloads: downloads)
             } footer: {
                 Text("Your screen is read and translated on this iPhone. Apple's language downloads make that work, even offline. You can also do this later in Settings.")
             }
         }
+        .watchesDownloads(downloads)
         .navigationTitle("Download languages")
     }
 }
@@ -218,98 +221,6 @@ struct LanguageCheckRows: View {
             }
             .accessibilityAddTraits(isSelected ? .isSelected : [])
         }
-    }
-}
-
-struct LanguageDownloadRows: View {
-    @EnvironmentObject private var settings: SettingsStore
-    @Environment(\.scenePhase) private var scenePhase
-
-    private enum Status {
-        case checking, ready, missing, downloading, unsupported
-    }
-
-    @State private var statuses: [String: Status] = [:]
-    @State private var checkedTarget = ""
-    @State private var errorMessage: String?
-
-    private var sources: [String] { settings.snapshot().sourceLanguages }
-
-    var body: some View {
-        ForEach(sources, id: \.self) { code in
-            HStack {
-                Text("\(SupportedLanguage.promptName(forCode: code)) → \(settings.snapshot().targetLanguage)")
-                Spacer()
-                switch statuses[code] ?? .checking {
-                case .checking, .downloading:
-                    ProgressView()
-                case .ready:
-                    Label("Ready", systemImage: "checkmark.circle.fill")
-                        .foregroundStyle(.green)
-                case .unsupported:
-                    Text("Not available")
-                        .foregroundStyle(.secondary)
-                case .missing:
-                    Button("Download") { Task { await download(code) } }
-                        .buttonStyle(.bordered)
-                        // iOS can only show one download prompt at a time.
-                        .disabled(statuses.values.contains(.downloading))
-                }
-            }
-        }
-        .task(id: sources + [settings.targetLanguageCode, "\(scenePhase)"]) {
-            if scenePhase == .active { await watch() }
-        }
-        if let errorMessage {
-            Text(errorMessage)
-                .font(.footnote)
-                .foregroundStyle(.red)
-        }
-    }
-
-    /// Keeps the rows right while they're on screen. iOS can call an installed
-    /// language missing while its translation service starts, so a download is
-    /// only offered after several checks agree. Checking goes on after that, to
-    /// notice languages that finish downloading or arrive some other way.
-    private func watch() async {
-        let target = settings.targetLanguageCode
-        if checkedTarget != target {
-            checkedTarget = target
-            statuses = statuses.filter { $0.value == .downloading }
-        }
-        var checks = 0
-        while !Task.isCancelled {
-            checks += 1
-            for code in sources where statuses[code] != .downloading {
-                let result = await status(code, target: target)
-                // A download may have started in the meantime.
-                guard !Task.isCancelled, statuses[code] != .downloading else { continue }
-                if result == .ready || checks >= 4 { statuses[code] = result }
-            }
-            if sources.allSatisfy({ statuses[$0] == .ready }) { return }
-            try? await Task.sleep(for: .seconds(checks < 4 ? 0.7 : 3))
-        }
-    }
-
-    private func status(_ code: String, target: String) async -> Status {
-        if await AppleTranslationService.isInstalled(source: code, target: target) { return .ready }
-        return await AppleTranslationService.canTranslate(source: code, target: target) ? .missing : .unsupported
-    }
-
-    private func download(_ code: String) async {
-        let target = settings.targetLanguageCode
-        errorMessage = nil
-        statuses[code] = .downloading
-        do {
-            try await AppleTranslationService().download(source: code, target: target)
-        } catch let error where error is CancellationError || (error as? CocoaError)?.code == .userCancelled {
-            // Closing Apple's download sheet isn't a failure.
-        } catch {
-            errorMessage = "\(SupportedLanguage.promptName(forCode: code)) didn't download. \(error.localizedDescription)"
-        }
-        let result = await status(code, target: target)
-        if result == .ready { errorMessage = nil }
-        statuses[code] = result
     }
 }
 

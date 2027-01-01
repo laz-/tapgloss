@@ -33,6 +33,7 @@ extension TranslationOutput {
 
 enum ProcessingStage: String, Sendable {
     case recognizing = "Reading the text…"
+    case downloading = "Downloading the language…"
     case translating = "Translating…"
     case rendering = "Drawing the result…"
 }

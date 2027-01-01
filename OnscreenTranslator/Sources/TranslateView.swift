@@ -1,6 +1,5 @@
 import PhotosUI
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// Translates a picture chosen, pasted or shared into the app. It starts right
 /// away and opens the result when it's done.
@@ -40,31 +39,39 @@ struct TranslateView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 20) {
-                    onePress
-                    chooser
-                    preview
+            GeometryReader { screen in
+                ScrollView {
+                    VStack(spacing: 28) {
+                        Spacer(minLength: 0)
+                        picture
+                        buttons
+                        Spacer(minLength: 0)
+                        otherWays
+                    }
+                    .frame(maxWidth: 480)
+                    .padding(24)
+                    .frame(maxWidth: .infinity, minHeight: screen.size.height)
                 }
+                .scrollBounceBehavior(.basedOnSize)
                 .alert("This looks like \(offer?.name ?? "")", isPresented: Binding(
                     get: { offer != nil },
                     set: { if !$0 { offer = nil } }
                 ), presenting: offer) { offer in
                     Button("Turn On \(offer.name)") {
                         settings.turnOn(offer.code)
-                        retry(offer.image)
+                        Task { await downloadAndRetry(offer) }
                     }
                     Button("Don't Ask Again") {
-                        settings.stopOffering(offer.code)
+                        settings.offersLanguages = false
                         retry(offer.image)
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: { offer in
-                    Text("\(offer.name) is off in Settings, under Translate from.")
+                    Text("It isn't one of the languages you translate from.")
                 }
-                .padding()
             }
             .navigationTitle("TapGloss")
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(isPresented: $showsSetup) { ShortcutSetupPage() }
             .navigationDestination(isPresented: $showsResult) {
                 if let translation {
@@ -106,77 +113,11 @@ struct TranslateView: View {
         }
     }
 
-    /// Asks for setup until a Shortcut has sent a screenshot. After that it's
-    /// only a reminder, and setup stays in Settings.
+    /// What's being translated, else the last result, else an invitation.
     @ViewBuilder
-    private var onePress: some View {
-        if shortcutHasRun {
-            Text("To translate the screen you're on, press the button you chose for your Shortcut. You don't need to open TapGloss.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        } else {
-            Button { showsSetup = true } label: {
-                HStack(spacing: 12) {
-                    Image(systemName: "button.programmable")
-                        .font(.title2)
-                        .foregroundStyle(.tint)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text("Set up one-press translation")
-                            .font(.headline)
-                            .foregroundStyle(Color.primary)
-                        Text("Translate any screen without leaving the app you're in.")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .multilineTextAlignment(.leading)
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.footnote.weight(.semibold))
-                        .foregroundStyle(.tertiary)
-                }
-                .padding()
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
-            }
-            .buttonStyle(.plain)
-        }
-    }
-
-    private var chooser: some View {
-        VStack(spacing: 12) {
-            Text("Translate a picture")
-                .font(.title3.weight(.semibold))
-                .frame(maxWidth: .infinity, alignment: .leading)
-
-            PhotosPicker(selection: $selectedItem, matching: .images) {
-                Label("Choose a Picture", systemImage: "photo.on.rectangle")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.borderedProminent)
-
-            PasteButton(supportedContentTypes: [.image]) { providers in
-                guard let provider = providers.first(where: { $0.canLoadObject(ofClass: UIImage.self) }) else { return }
-                _ = provider.loadObject(ofClass: UIImage.self) { object, _ in
-                    let image = object as? UIImage
-                    Task { @MainActor in incoming = IncomingImage(image: image) }
-                }
-            }
-            .buttonBorderShape(.capsule)
-
-            Text("Or share a picture from Photos and choose TapGloss.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-        }
-        .disabled(isBusy)
-    }
-
-    @ViewBuilder
-    private var preview: some View {
+    private var picture: some View {
         if let stage, let source {
-            picture(source)
+            thumbnail(source)
                 .opacity(0.35)
                 .overlay {
                     HStack(spacing: 10) {
@@ -191,25 +132,110 @@ struct TranslateView: View {
                 .accessibilityElement(children: .combine)
         } else if let translation {
             Button { showsResult = true } label: {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text("Last translation").font(.headline)
-                    picture(translation.output.image)
+                VStack(spacing: 10) {
+                    thumbnail(translation.output.image)
+                    Text("Last translation")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
             }
             .buttonStyle(.plain)
+        } else {
+            VStack(spacing: 14) {
+                Image(systemName: "text.viewfinder")
+                    .font(.system(size: 64, weight: .light))
+                    .foregroundStyle(.tint)
+                    .accessibilityHidden(true)
+                Text("Translate a picture")
+                    .font(.title2.bold())
+            }
         }
     }
 
-    private func picture(_ image: UIImage) -> some View {
+    private func thumbnail(_ image: UIImage) -> some View {
         Image(uiImage: image)
             .resizable()
             .scaledToFit()
-            .frame(maxHeight: 420)
             .clipShape(RoundedRectangle(cornerRadius: 12))
             .overlay {
                 RoundedRectangle(cornerRadius: 12).stroke(.quaternary, lineWidth: 1)
             }
-            .frame(maxWidth: .infinity)
+            .frame(maxHeight: 300)
+    }
+
+    /// Apple draws Paste and grays it out when there's no picture to paste, so
+    /// Choose a Picture copies its look.
+    private var buttons: some View {
+        VStack(spacing: 12) {
+            PhotosPicker(selection: $selectedItem, matching: .images) {
+                Label("Choose a Picture", systemImage: "photo.on.rectangle")
+            }
+            .buttonStyle(WideButtonStyle())
+
+            PasteImageButton { incoming = IncomingImage(image: $0) }
+                .frame(height: 54)
+        }
+        .disabled(isBusy)
+    }
+
+    /// The quicker ways in. Asks for Shortcut setup until a Shortcut has sent a
+    /// screenshot, unless the user says not to, which Settings can undo.
+    private var otherWays: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if shortcutHasRun {
+                hint(
+                    "To translate the screen you're on, use your Shortcut with the Action Button or Back Tap. You don't need to open TapGloss.",
+                    icon: "hand.tap"
+                )
+            } else if settings.remindsAboutShortcut {
+                VStack(spacing: 10) {
+                    setupCard
+                    Button("Don't Remind Me") {
+                        withAnimation { settings.remindsAboutShortcut = false }
+                    }
+                    .font(.footnote)
+                }
+                .frame(maxWidth: .infinity)
+            }
+            hint("In Photos and other apps, you can share a picture to TapGloss.", icon: "square.and.arrow.up")
+        }
+    }
+
+    private func hint(_ text: LocalizedStringKey, icon: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Image(systemName: icon)
+                .frame(width: 24)
+                .accessibilityHidden(true)
+            Text(text)
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+
+    private var setupCard: some View {
+        Button { showsSetup = true } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "hand.tap")
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Set up one-press translation")
+                        .font(.headline)
+                        .foregroundStyle(Color.primary)
+                    Text("Translate any screen without leaving the app you're in.")
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                }
+                .multilineTextAlignment(.leading)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.tertiary)
+            }
+            .padding()
+            .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+        }
+        .buttonStyle(.plain)
     }
 
     private func startIncoming() {
@@ -229,6 +255,18 @@ struct TranslateView: View {
     private func retry(_ image: UIImage) {
         stage = .recognizing
         Task { await translate(image) }
+    }
+
+    /// If the download doesn't happen, translating says what's missing.
+    private func downloadAndRetry(_ offer: Offer) async {
+        let target = settings.targetLanguageCode
+        source = offer.image
+        stage = .recognizing
+        if await !AppleTranslationService.isInstalled(source: offer.code, target: target) {
+            stage = .downloading
+            try? await AppleTranslationService().download(source: offer.code, target: target)
+        }
+        retry(offer.image)
     }
 
     private func translate(_ image: UIImage) async {
@@ -253,5 +291,18 @@ struct TranslateView: View {
             failedImage = image
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// Matches `PasteImageButton`.
+private struct WideButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.white)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .background(.tint, in: Capsule())
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
     }
 }

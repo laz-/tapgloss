@@ -21,16 +21,17 @@ version from Settings → About, the two languages, and the exact error message.
 
 ## Common problems
 
-**It says a language isn't downloaded.** Open TapGloss, go to Settings →
-Downloads and download it. This needs an internet connection once.
+**It says a language isn't downloaded.** Open TapGloss, go to Settings
+and tap **Download** next to the language. This needs an internet connection
+once.
 
-**Some text isn't translated.** Check that its language is on under Settings →
-Translate from, and isn't on under Never translate. Stylized, tiny or
+**Some text isn't translated.** Check that its language is listed in Settings
+under Translate from, and isn't on under Never translate. Stylized, tiny or
 low-contrast text can be missed.
 
 **It says there's nothing to translate.** The text is already in your language or
-one you chose to leave alone, or its language isn't on under Settings →
-Translate from.
+one you chose to leave alone, or its language isn't listed in Settings
+under Translate from.
 
 **The Action Button does nothing.** In the iPhone's Settings → Action Button,
 choose Shortcut and pick the one you made. The steps for making it are in the
