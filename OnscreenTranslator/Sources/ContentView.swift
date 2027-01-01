@@ -32,6 +32,8 @@ private struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @ObservedObject private var catalog = LanguageCatalog.shared
     @AppStorage(Keys.shortcutHasRun) private var shortcutHasRun = false
+    @StateObject private var downloads = LanguageDownloads()
+    @State private var editMode = EditMode.inactive
 
     private func summary(_ codes: [String]) -> String {
         switch codes.count {
@@ -46,13 +48,43 @@ private struct SettingsView: View {
             Form {
                 Section {
                     TargetLanguagePicker()
+                } header: {
+                    Text("Translate into")
+                }
+
+                Section {
+                    SourceDownloadRows(downloads: downloads, canRemove: true)
                     NavigationLink {
-                        List { SourceLanguageRows() }
-                            .navigationTitle("Translate from")
-                            .navigationBarTitleDisplayMode(.inline)
+                        AddLanguagePage(onAdd: downloads.downloadWhenMissing)
                     } label: {
-                        LabeledContent("Translate from", value: summary(settings.snapshot().sourceLanguages))
+                        Text("Add Language")
+                            .foregroundStyle(.tint)
                     }
+                    .disabled(editMode.isEditing)
+                } header: {
+                    HStack {
+                        Text("Translate from")
+                        Spacer()
+                        if !settings.snapshot().sourceLanguages.isEmpty {
+                            Button(editMode.isEditing ? "Done" : "Edit") {
+                                withAnimation { editMode = editMode.isEditing ? .inactive : .active }
+                            }
+                            .font(.subheadline)
+                        }
+                    }
+                } footer: {
+                    Text(settings.snapshot().sourceLanguages.isEmpty
+                        ? "Add the languages you see on your screen. Without any, TapGloss has to guess."
+                        : "Languages you see on your screen. Each needs a download from Apple once.")
+                }
+
+                Section {
+                    Toggle("Offer languages that aren't listed", isOn: $settings.offersLanguages)
+                } footer: {
+                    Text("When a screen is in another language, TapGloss asks if you want to add it.")
+                }
+
+                Section {
                     NavigationLink {
                         List {
                             LanguageCheckRows(
@@ -67,15 +99,8 @@ private struct SettingsView: View {
                             $0 != settings.targetLanguageCode
                         }))
                     }
-                    Toggle("Offer languages that are off", isOn: $settings.offersLanguages)
-                } header: {
-                    Text("Languages")
                 } footer: {
-                    Text("Use Never translate for other languages you can read. TapGloss can offer to turn a language on when it sees one that's off.")
-                }
-
-                Section("Downloads") {
-                    LanguageDownloadRows()
+                    Text("For other languages you can read.")
                 }
 
                 Section {
@@ -110,6 +135,11 @@ private struct SettingsView: View {
                     NavigationLink("About") { AboutView() }
                 }
             }
+            .environment(\.editMode, $editMode)
+            .onChange(of: settings.snapshot().sourceLanguages.isEmpty) { _, isEmpty in
+                if isEmpty { editMode = .inactive }
+            }
+            .watchesDownloads(downloads)
             .navigationTitle("Settings")
         }
     }

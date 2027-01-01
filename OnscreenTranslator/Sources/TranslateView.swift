@@ -52,7 +52,7 @@ struct TranslateView: View {
                 ), presenting: offer) { offer in
                     Button("Turn On \(offer.name)") {
                         settings.turnOn(offer.code)
-                        retry(offer.image)
+                        Task { await downloadAndRetry(offer) }
                     }
                     Button("Don't Ask Again") {
                         settings.offersLanguages = false
@@ -60,7 +60,7 @@ struct TranslateView: View {
                     }
                     Button("Cancel", role: .cancel) {}
                 } message: { offer in
-                    Text("\(offer.name) is off in Settings, under Translate from.")
+                    Text("It isn't one of the languages you translate from.")
                 }
                 .padding()
             }
@@ -241,6 +241,18 @@ struct TranslateView: View {
     private func retry(_ image: UIImage) {
         stage = .recognizing
         Task { await translate(image) }
+    }
+
+    /// If the download doesn't happen, translating says what's missing.
+    private func downloadAndRetry(_ offer: Offer) async {
+        let target = settings.targetLanguageCode
+        source = offer.image
+        stage = .recognizing
+        if await !AppleTranslationService.isInstalled(source: offer.code, target: target) {
+            stage = .downloading
+            try? await AppleTranslationService().download(source: offer.code, target: target)
+        }
+        retry(offer.image)
     }
 
     private func translate(_ image: UIImage) async {
