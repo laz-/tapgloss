@@ -3,11 +3,14 @@ on:
   push:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: macos-15
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
@@ -49,7 +52,7 @@ jobs:
         continue-on-error: true
         run: xcrun xcresulttool export attachments --path tests.xcresult --output-path test-images
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: test-images
@@ -75,7 +78,7 @@ jobs:
           for step in 0 1 2 3; do shot "setup-$((step + 1))" -didCompleteSetup NO -setupStep $step; done
           shot main -didCompleteSetup YES
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: screenshots
@@ -91,12 +94,12 @@ jobs:
           cp -R build-device/Build/Products/Release-iphoneos/OnscreenTranslator.app Payload/
           zip -qr TapGloss.ipa Payload
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ipa
           path: TapGloss.ipa
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: logs
