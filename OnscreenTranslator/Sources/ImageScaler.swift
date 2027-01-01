@@ -1,3 +1,4 @@
+import ImageIO
 import UIKit
 
 enum ImageScaler {
@@ -27,6 +28,19 @@ enum ImageScaler {
         return renderer.image { _ in
             image.draw(in: CGRect(origin: .zero, size: targetSize))
         }
+    }
+
+    /// Opens a picture upright and no larger than needed, without ever holding
+    /// the full-size photo in memory.
+    static func open(_ file: URL, maxLongEdge: CGFloat = defaultMaxLongEdge) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(file as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceCreateThumbnailWithTransform: true,
+                  kCGImageSourceShouldCacheImmediately: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxLongEdge
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     /// Redraws a photo that is stored sideways. `cgImage` ignores the rotation,

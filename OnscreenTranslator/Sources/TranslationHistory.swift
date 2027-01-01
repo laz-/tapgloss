@@ -50,6 +50,19 @@ final class TranslationHistory: ObservableObject {
         )
     }
 
+    /// Takes over a translation made on the share screen, with its two pictures.
+    func adopt(_ record: TranslationRecord, from folder: URL) throws {
+        guard !records.contains(where: { $0.id == record.id }) else { return }
+        for name in [record.sourceImageName, record.outputImageName] {
+            let destination = ImageStorage.url(for: name)
+            try? FileManager.default.removeItem(at: destination)
+            try FileManager.default.copyItem(at: folder.appendingPathComponent(name), to: destination)
+        }
+        let index = records.firstIndex { $0.createdAt < record.createdAt } ?? records.endIndex
+        records.insert(record, at: index)
+        persist()
+    }
+
     func remove(_ record: TranslationRecord) {
         ImageStorage.delete(name: record.sourceImageName)
         ImageStorage.delete(name: record.outputImageName)

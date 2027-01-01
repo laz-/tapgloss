@@ -1,6 +1,5 @@
 import Foundation
 import Translation
-import UIKit
 
 @MainActor
 struct AppleTranslationService {
@@ -13,7 +12,7 @@ struct AppleTranslationService {
 
     /// The `.translationTask` host only works while the app is on screen.
     private var canUseHost: Bool {
-        engine is AppleTranslationEngine && UIApplication.shared.applicationState != .background
+        engine is AppleTranslationEngine && AppleTranslationCoordinator.shared.isHostVisible()
     }
 
     /// Translate the texts the caller has already decided need translating.

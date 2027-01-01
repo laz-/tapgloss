@@ -9,6 +9,9 @@ settings:
     # Only for builds made by hand. CI takes both from scripts/app-version.
     MARKETING_VERSION: "0"
     CURRENT_PROJECT_VERSION: "1"
+    # The share screen's ID and the app group follow from it. testflight.yml
+    # sets the App Store's.
+    APP_ID: com.example.onscreentranslator
 targets:
   OnscreenTranslator:
     type: application
@@ -18,6 +21,12 @@ targets:
       - path: OnscreenTranslator/Resources
       - path: LICENSE
         buildPhase: resources
+    dependencies:
+      - target: ShareExtension
+    entitlements: &entitlements
+      path: OnscreenTranslator/Resources/AppGroup.entitlements
+      properties:
+        com.apple.security.application-groups: [group.$(APP_ID)]
     info:
       path: OnscreenTranslator/Resources/Info.plist
       properties:
@@ -25,14 +34,6 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false
-        # Puts TapGloss in the share sheet for pictures. iOS copies the
-        # picture over and the app deletes the copy after reading it.
-        LSSupportsOpeningDocumentsInPlace: false
-        CFBundleDocumentTypes:
-          - CFBundleTypeName: Picture
-            CFBundleTypeRole: Viewer
-            LSHandlerRank: Alternate
-            LSItemContentTypes: [public.png, public.jpeg, public.heic, public.image]
         UILaunchScreen: {}
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: false
@@ -40,7 +41,7 @@ targets:
         NSPhotoLibraryAddUsageDescription: Save translated screenshots back to your photo library.
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.example.onscreentranslator
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID)
         DEVELOPMENT_TEAM: ""
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -60,3 +61,59 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/OnscreenTranslator.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OnscreenTranslator
         BUNDLE_LOADER: $(TEST_HOST)
+  # TapGloss in the share sheet. An extension, because Photos doesn't offer
+  # several pictures to an app that only says it can open them.
+  ShareExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ShareExtension
+      - path: OnscreenTranslator/Resources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+      - path: OnscreenTranslator/Sources
+        includes:
+          - AppleTranslationCoordinator.swift
+          - AppleTranslationService.swift
+          - ImageScaler.swift
+          - KoreanLineJoiner.swift
+          - LanguageDetector.swift
+          - LanguageFinder.swift
+          - Models.swift
+          - OCRService.swift
+          - ParagraphMerger.swift
+          - PhotoSaver.swift
+          - PictureBatch.swift
+          - PictureBatchView.swift
+          - ScreenBitmap.swift
+          - ScreenshotRenderer.swift
+          - SettingsStore.swift
+          - ShareBox.swift
+          - SupportedLanguage.swift
+          - SystemText.swift
+          - TimeLimit.swift
+          - Transcript.swift
+          - TranslationEngine.swift
+          - TranslationHistory.swift
+          - TranslationPipeline.swift
+          - ZoomableImage.swift
+    entitlements: *entitlements
+    info:
+      path: ShareExtension/Info.plist
+      properties:
+        CFBundleDisplayName: TapGloss
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSPhotoLibraryAddUsageDescription: Save translated screenshots back to your photo library.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              # With more than this, iOS drops the extra pictures or leaves
+              # TapGloss out of the share sheet.
+              NSExtensionActivationSupportsImageWithMaxCount: 50
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(APP_ID).share
+        DEVELOPMENT_TEAM: ""
+        TARGETED_DEVICE_FAMILY: "1"

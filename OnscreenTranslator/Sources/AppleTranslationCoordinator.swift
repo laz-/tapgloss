@@ -22,6 +22,10 @@ import Translation
 final class AppleTranslationCoordinator: ObservableObject {
     static let shared = AppleTranslationCoordinator()
 
+    /// Whether the host view is on screen. The app sets this; the share screen
+    /// has no host and only uses languages that are already downloaded.
+    var isHostVisible: () -> Bool = { false }
+
     @Published fileprivate var configuration: TranslationSession.Configuration?
 
     fileprivate struct PendingJob {

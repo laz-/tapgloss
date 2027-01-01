@@ -12,8 +12,9 @@ a problem report.
 When you run the Shortcut or choose an image, TapGloss reads the text and
 translates it on your iPhone, using Apple's text recognition and translation.
 The app only sees the screenshot your Shortcut passes to it, or an image you
-choose, paste or share to it. It can't watch your screen. When you share an image
-to TapGloss, iOS gives it a copy, which it deletes as soon as it has read it.
+choose, paste or share to it. It can't watch your screen. When you share images
+to TapGloss, iOS gives it copies, which it deletes when you close its share
+screen. If History is on, they're saved there too.
 
 ## What the app keeps on your iPhone
 

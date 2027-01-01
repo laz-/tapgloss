@@ -43,8 +43,19 @@ jobs:
           echo "$version" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild archive -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'generic/platform=iOS' -archivePath TapGloss.xcarchive \
-            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" $version \
+            APP_ID="$BUNDLE_ID" $version \
             CODE_SIGNING_ALLOWED=NO
+          # The export keeps the permissions it finds in the signature, so this
+          # asks for the group that the app and its share screen meet in.
+          group="$RUNNER_TEMP/group.entitlements"
+          plutil -create xml1 "$group"
+          /usr/libexec/PlistBuddy -c "Add :com.apple.security.application-groups array" \
+            -c "Add :com.apple.security.application-groups:0 string group.$BUNDLE_ID" "$group"
+          app=TapGloss.xcarchive/Products/Applications/OnscreenTranslator.app
+          for part in "$app/PlugIns/ShareExtension.appex" "$app"; do
+            codesign --force --sign - --entitlements "$group" --generate-entitlement-der "$part"
+            codesign -d --entitlements - "$part" | grep -q "group.$BUNDLE_ID"
+          done
 
       - name: Sign and upload
         env:

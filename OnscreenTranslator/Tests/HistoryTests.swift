@@ -26,17 +26,6 @@ final class HistoryTests: XCTestCase {
         XCTAssertEqual(fixed.cgImage?.height, 40)
     }
 
-    func testOpenedFileIsReadAndItsInboxCopyDeleted() throws {
-        let inbox = FileManager.default.temporaryDirectory.appendingPathComponent("Inbox", isDirectory: true)
-        try FileManager.default.createDirectory(at: inbox, withIntermediateDirectories: true)
-        let file = inbox.appendingPathComponent("shared.png")
-        let picture = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
-        try XCTUnwrap(picture.pngData()).write(to: file)
-        XCTAssertNotNil(IncomingImage(opening: file).image)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: file.path))
-        XCTAssertNil(IncomingImage(opening: file).image)
-    }
-
     /// The simulator can't translate, but a screen that's already readable
     /// never gets that far.
     func testReadableScreenSaysThereIsNothingToTranslate() async throws {
