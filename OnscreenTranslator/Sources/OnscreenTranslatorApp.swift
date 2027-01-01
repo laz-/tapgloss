@@ -19,6 +19,7 @@ struct OnscreenTranslatorApp: App {
             }
             // Waits here if setup isn't finished yet.
             .onOpenURL { incoming = IncomingImage(opening: $0) }
+            .task { ShortcutSetup.recordEarlierRun(from: history.records) }
             .task { await LanguageCatalog.shared.load() }
             .environmentObject(settings)
             .environmentObject(history)

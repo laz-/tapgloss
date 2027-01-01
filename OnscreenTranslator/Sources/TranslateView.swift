@@ -29,6 +29,8 @@ struct TranslateView: View {
     @State private var offer: Offer?
     @State private var translation: Translation?
     @State private var showsResult = false
+    @State private var showsSetup = false
+    @AppStorage(Keys.shortcutHasRun) private var shortcutHasRun = false
 
     private var isBusy: Bool { stage != nil }
 
@@ -36,7 +38,7 @@ struct TranslateView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: 20) {
-                    ShortcutSetupCard()
+                    onePress
                     chooser
                     preview
                 }
@@ -59,6 +61,7 @@ struct TranslateView: View {
                 .padding()
             }
             .navigationTitle("TapGloss")
+            .navigationDestination(isPresented: $showsSetup) { ShortcutSetupPage() }
             .navigationDestination(isPresented: $showsResult) {
                 if let translation {
                     ResultView(
@@ -94,8 +97,48 @@ struct TranslateView: View {
         }
     }
 
+    /// Asks for setup until a Shortcut has sent a screenshot. After that it's
+    /// only a reminder, and setup stays in Settings.
+    @ViewBuilder
+    private var onePress: some View {
+        if shortcutHasRun {
+            Text("To translate the screen you're on, press the button you chose for your Shortcut. You don't need to open TapGloss.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            Button { showsSetup = true } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "button.programmable")
+                        .font(.title2)
+                        .foregroundStyle(.tint)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Set up one-press translation")
+                            .font(.headline)
+                            .foregroundStyle(Color.primary)
+                        Text("Translate any screen without leaving the app you're in.")
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                .padding()
+                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
+            }
+            .buttonStyle(.plain)
+        }
+    }
+
     private var chooser: some View {
         VStack(spacing: 12) {
+            Text("Translate a picture")
+                .font(.title3.weight(.semibold))
+                .frame(maxWidth: .infinity, alignment: .leading)
+
             PhotosPicker(selection: $selectedItem, matching: .images) {
                 Label("Choose a Picture", systemImage: "photo.on.rectangle")
                     .font(.headline)
@@ -164,6 +207,7 @@ struct TranslateView: View {
         guard !isBusy, let next = incoming else { return }
         incoming = nil
         showsResult = false
+        showsSetup = false
         guard let image = next.image else {
             errorMessage = "That picture couldn't be opened."
             return
@@ -194,23 +238,5 @@ struct TranslateView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
-    }
-}
-
-/// Collapsible how-to for wiring the app to the Action Button.
-private struct ShortcutSetupCard: View {
-    @AppStorage("showShortcutSetup") private var isExpanded = false
-
-    var body: some View {
-        DisclosureGroup(isExpanded: $isExpanded) {
-            ShortcutInstructions()
-                .padding(.top, 12)
-        } label: {
-            Label("Set up one-press translation", systemImage: "button.programmable")
-                .font(.headline)
-                .foregroundStyle(Color.primary)
-        }
-        .padding()
-        .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 16))
     }
 }

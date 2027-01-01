@@ -39,6 +39,19 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(ResultTitles.forLanguage("xx").translated, "Translated")
     }
 
+    /// People whose Shortcut already works shouldn't be asked to set it up again.
+    func testRecognizesAShortcutThatRanBefore() throws {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: #function))
+        defaults.removePersistentDomain(forName: #function)
+        func record(from app: String?) -> TranslationRecord {
+            TranslationRecord(targetLanguage: "English", sourceImageName: "a", outputImageName: "b", recognizedCount: 1, sourceApp: app)
+        }
+        ShortcutSetup.recordEarlierRun(from: [record(from: nil)], in: defaults)
+        XCTAssertFalse(defaults.bool(forKey: Keys.shortcutHasRun))
+        ShortcutSetup.recordEarlierRun(from: [record(from: nil), record(from: "Safari")], in: defaults)
+        XCTAssertTrue(defaults.bool(forKey: Keys.shortcutHasRun))
+    }
+
     func testNoChosenLanguagesMeansNoLimits() {
         let settings = AppSettings(targetLanguageCode: "en", sourceLanguages: [], understoodLanguages: [])
         XCTAssertEqual(settings.ocrLanguages, [])

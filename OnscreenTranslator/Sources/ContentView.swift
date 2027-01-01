@@ -77,9 +77,10 @@ private struct SettingsView: View {
                 }
 
                 Section {
+                    NavigationLink("Set up one-press translation") { ShortcutSetupPage() }
                     Toggle("Include original screenshot", isOn: $settings.includeOriginalInResult)
                 } header: {
-                    Text("Shortcut result")
+                    Text("Shortcut")
                 } footer: {
                     Text("Swipe in Quick Look to compare the translation with the original.")
                 }

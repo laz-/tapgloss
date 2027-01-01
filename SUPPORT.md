@@ -25,7 +25,7 @@ Translate from.
 
 **The Action Button does nothing.** In the iPhone's Settings → Action Button,
 choose Shortcut and pick the one you made. The steps for making it are in the
-app's Translate tab, under "Set up one-press translation".
+app, under Settings → Set up one-press translation.
 
 **The first run after a restart is slow or fails.** iOS may still be starting
 its translation service. Wait a moment and try again.

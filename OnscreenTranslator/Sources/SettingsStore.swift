@@ -140,4 +140,5 @@ enum Keys {
     static let includeOriginalInResult = "includeOriginalInResult"
     static let didCompleteSetup = "didCompleteSetup"
     static let setupStep = "setupStep"
+    static let shortcutHasRun = "shortcutHasRun"
 }

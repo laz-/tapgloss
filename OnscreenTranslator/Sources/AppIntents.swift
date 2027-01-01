@@ -40,6 +40,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             throw TranslationError.unreadableImage
         }
         let image = ImageScaler.upright(opened)
+        ShortcutSetup.recordRun()
 
         var settings = AppSettings.fromDefaults()
         if let override = targetLanguage?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {

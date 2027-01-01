@@ -6,6 +6,19 @@ enum ShortcutSetup {
     /// Until then the app shows how to build the Shortcut by hand.
     static let sharedShortcut: URL? = nil
     static let newShortcut = URL(string: "shortcuts://create-shortcut")!
+
+    /// iOS doesn't tell an app which Shortcuts exist or what the Action Button
+    /// runs. The first screenshot a Shortcut sends is the only sign that it's
+    /// set up, so that's what the app remembers.
+    static func recordRun(in defaults: UserDefaults = .standard) {
+        defaults.set(true, forKey: Keys.shortcutHasRun)
+    }
+
+    /// Recognizes a Shortcut that ran before the app remembered it. Only a
+    /// Shortcut can supply the app name on a History entry.
+    static func recordEarlierRun(from records: [TranslationRecord], in defaults: UserDefaults = .standard) {
+        if records.contains(where: { $0.sourceApp != nil }) { recordRun(in: defaults) }
+    }
 }
 
 /// First-launch setup: languages, downloads, the Shortcut, then History.
@@ -122,6 +135,18 @@ private struct ShortcutStep: View {
                 .padding()
         }
         .navigationTitle("One-press translation")
+    }
+}
+
+/// The same instructions after setup, opened from Translate or Settings.
+struct ShortcutSetupPage: View {
+    var body: some View {
+        ScrollView {
+            ShortcutInstructions()
+                .padding()
+        }
+        .navigationTitle("One-press translation")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -289,6 +314,8 @@ struct LanguageDownloadRows: View {
 }
 
 struct ShortcutInstructions: View {
+    @AppStorage(Keys.shortcutHasRun) private var shortcutHasRun = false
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let link = ShortcutSetup.sharedShortcut {
@@ -328,6 +355,16 @@ struct ShortcutInstructions: View {
                  detail: "Settings → Action Button → Shortcut")
             step("hand.tap", "Back Tap, on any iPhone",
                  detail: "Settings → Accessibility → Touch → Back Tap")
+
+            Divider()
+
+            if shortcutHasRun {
+                Label("Your Shortcut has sent TapGloss a screenshot, so it's connected.", systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(.green)
+            } else {
+                Text("Run it once to check. A check mark appears here when its screenshot reaches TapGloss.")
+                    .foregroundStyle(.secondary)
+            }
         }
         .font(.subheadline)
         .frame(maxWidth: .infinity, alignment: .leading)
