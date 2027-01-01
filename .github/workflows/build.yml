@@ -15,6 +15,33 @@ jobs:
       - name: Select Xcode 26
         run: sudo xcode-select -s /Applications/Xcode_26.3.app
 
+      # Stands in for the test texts that have no saved Apple translation. The
+      # tests also run without it.
+      - name: Look for earlier Argos translations
+        id: argos
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: OnscreenTranslator/Tests/ArgosTranslations.json
+          key: argos-${{ hashFiles('scripts/argos-*', 'OnscreenTranslator/Tests/SavedTranslations.json') }}
+
+      # The pinned packages have no ready-made versions for the newest Python.
+      - name: Get Python for Argos
+        if: steps.argos.outputs.cache-hit != 'true'
+        continue-on-error: true
+        id: python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Translate the remaining test texts with Argos
+        if: steps.argos.outputs.cache-hit != 'true'
+        continue-on-error: true
+        timeout-minutes: 10
+        run: |
+          "${{ steps.python.outputs.python-path }}" -m venv "$RUNNER_TEMP/argos"
+          "$RUNNER_TEMP/argos/bin/pip" install --quiet --no-deps --only-binary :all: -r scripts/argos-requirements.txt
+          "$RUNNER_TEMP/argos/bin/python" scripts/argos-translations.py
+
       - name: Generate Xcode project
         run: |
           brew install xcodegen
@@ -46,6 +73,13 @@ jobs:
           xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
             -resultBundlePath tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee run-tests.log | grep -E 'error:|^Test Case .*(passed|failed|skipped)|Test skipped|Executed'
+
+      - name: Report where the test translations came from
+        if: always()
+        shell: bash
+        run: |
+          [ -f run-tests.log ] || exit 0
+          python3 scripts/translation-report.py run-tests.log | tee -a "$GITHUB_STEP_SUMMARY"
 
       # Includes the sample screenshot with made-up translations drawn in.
       - name: Save test images

@@ -1,0 +1,58 @@
+#!/bin/bash
+# Saves Apple's real translations of the test texts, for CI to replay.
+#
+#   scripts/sync-translations
+#
+# Run it after adding a test screen, or after a macOS update. It translates
+# every text again, which takes seconds once the languages are downloaded.
+#
+# The sync-translations workflow runs this on GitHub's Mac. To run it yourself,
+# you need a Mac with macOS 15 or later and Xcode or its command line tools.
+# macOS asks before it downloads a language. Nothing is uploaded until you say
+# yes at the end.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+file=OnscreenTranslator/Tests/SavedTranslations.json
+
+[ "$(uname)" = Darwin ] || { echo "This needs a Mac: Apple's translation runs nowhere else."; exit 1; }
+[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 15 ] || { echo "This needs macOS 15 or later."; exit 1; }
+xcrun --find swiftc >/dev/null 2>&1 || { echo "Run xcode-select --install first."; exit 1; }
+
+if [ -n "$(git status --porcelain)" ]; then
+  echo "There are local changes, so the newest test texts were not fetched."
+elif ! git pull --quiet --ff-only; then
+  echo "Couldn't fetch the newest test texts, so this uses the ones already here."
+fi
+
+# macOS shows its download prompt only for an app with a window.
+app=$(mktemp -d)/TapGlossSync.app
+trap 'rm -rf "$(dirname "$app")"' EXIT
+mkdir -p "$app/Contents/MacOS"
+cat > "$app/Contents/Info.plist" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+<key>CFBundleIdentifier</key><string>org.lazur.tapgloss.sync</string>
+<key>CFBundleName</key><string>TapGloss Sync</string>
+<key>CFBundleExecutable</key><string>sync</string>
+<key>CFBundlePackageType</key><string>APPL</string>
+<key>LSMinimumSystemVersion</key><string>15.0</string>
+</dict></plist>
+PLIST
+xcrun swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macos15.0" \
+  scripts/SyncTranslations.swift -o "$app/Contents/MacOS/sync"
+codesign --force --sign - "$app" 2>/dev/null
+SAVED_TRANSLATIONS="$PWD/$file" "$app/Contents/MacOS/sync"
+
+if git diff --quiet -- "$file"; then
+  echo "Nothing changed."
+  exit
+fi
+git --no-pager diff --stat -- "$file"
+[ -t 0 ] || exit 0
+read -r -p "Commit and push these translations? [y/N] " answer
+if [[ $answer == [yY]* ]]; then
+  git commit --quiet --message "Save Apple's translations of the test screens" -- "$file"
+  git push
+else
+  echo "Kept in $file, not committed."
+fi

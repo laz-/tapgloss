@@ -1,0 +1,102 @@
+{
+  "translations" : {
+    "en" : {
+      "ar" : {
+        "phrases" : {
+          "تصل الحافلة إلى الساحة القديمة كل نصف ساعة حتى منتصف الليل" : null
+        }
+      },
+      "es" : {
+        "phrases" : {
+          "6 kilómetros" : null,
+          "Activadas" : null,
+          "Antes de salir" : null,
+          "Borrar" : null,
+          "Brillo" : null,
+          "Café con leche" : null,
+          "Cancelar" : null,
+          "Cómo llegar" : null,
+          "Dificultad" : null,
+          "Distancia" : null,
+          "Dos horas" : null,
+          "Duración" : null,
+          "El autobús sale de la plaza cada treinta minutos. El último vuelve a las ocho." : null,
+          "El puente viejo de la ciudad se terminó en 1897." : null,
+          "El sendero del lago" : null,
+          "Español" : null,
+          "Feliz cumpleaños 🎉 que tengas un gran día" : null,
+          "Fácil" : null,
+          "Gracias por su visita" : null,
+          "Idioma" : null,
+          "La foto se borrará de todos tus dispositivos." : null,
+          "Lleva agua y una chaqueta. Por la tarde hace frío, incluso en verano." : null,
+          "Mañana abrimos la nueva tienda del barrio, os esperamos a todos." : null,
+          "No sabía que el tren salía tan temprano." : null,
+          "Notificaciones" : null,
+          "Nunca" : null,
+          "Ofertas de verano" : null,
+          "Panadería del Puerto" : null,
+          "Sí, llego a las nueve." : null,
+          "Tostada con tomate" : null,
+          "Tu pedido llegará el martes por la tarde" : null,
+          "Ubicación" : null,
+          "Un paseo tranquilo entre pinos, con bancos para descansar y una vista del valle al final." : null,
+          "Zumo de naranja" : null,
+          "¿Borrar esta foto?" : null,
+          "¿Vienes a cenar con nosotros esta noche después del cine?" : null
+        }
+      },
+      "ja" : {
+        "phrases" : {
+          "いちごのケーキ" : null,
+          "お会計は席でどうぞ。カードも使えます。" : null,
+          "はちみつを無料で追加できます" : null,
+          "ブレンドコーヒー" : null,
+          "午前十一時まで、お飲み物にトーストとゆで卵が付きます。" : null,
+          "厚切りバタートースト" : null,
+          "図書館は九時に開きます" : null,
+          "抹茶ラテ" : null,
+          "数に限りがあります" : null,
+          "朝のセット" : null,
+          "本日のメニュー" : null,
+          "温かい、または冷たい一杯" : null,
+          "苦みが少なく、飲みやすい味" : null,
+          "駅前の小さな喫茶店です。ごゆっくりどうぞ。" : null
+        }
+      },
+      "ko" : {
+        "phrases" : {
+          "1971년 처음 공개" : null,
+          "강가의 작은 산책로" : null,
+          "겨울 모자" : null,
+          "긴팔 셔츠" : null,
+          "따뜻한 양털 안감" : null,
+          "부드러운 면 소재" : null,
+          "산책로는 강을 따라 천천히 이어지고 봄이 되면 길 양쪽으로 벚꽃이 피어난다. 주말에는 가족과 함께 걷는 사람들이 많다." : null,
+          "언제 도착하나?" : null
+        }
+      },
+      "ru" : {
+        "phrases" : {
+          "Выйти из аккаунта" : null,
+          "Конфиденциальность" : null,
+          "Уведомления" : null,
+          "Язык и регион" : null
+        }
+      },
+      "th" : {
+        "phrases" : {
+          "ข่าววันนี้" : null,
+          "รถไฟสายใหม่เปิดให้บริการแล้วในเช้าวันนี้ผู้โดยสารจำนวนมากรอขึ้นรถที่สถานีกลาง" : null
+        }
+      },
+      "zh-Hans" : {
+        "phrases" : {
+          "今天下单的顾客可以免费领取一份小礼物，数量有限送完为止。" : null,
+          "立即购买" : null,
+          "限时优惠活动" : null
+        }
+      }
+    }
+  }
+}

@@ -97,6 +97,21 @@ The app is SwiftUI, with Apple's Vision for reading text, Translation for
 translating it, and App Intents for the Shortcut. Issues and pull requests are
 welcome. Remove anything private from screenshots before you post them.
 
+### Test translations
+
+Apple's translation doesn't work in the simulator, so the tests replay saved translations by Apple from
+[SavedTranslations.json](OnscreenTranslator/Tests/SavedTranslations.json). A
+text with no saved translation (`null`) gets one from
+[Argos Translate](https://github.com/argosopentech/argos-translate), an open
+source stand-in that only runs in tests. Each build's summary lists which was
+used for what.
+
+To save Apple's translations, for example after adding a test screen, start
+**Run workflow** on the
+[sync-translations](https://github.com/laz-/tapgloss/actions/workflows/sync-translations.yml)
+page. It translates on GitHub's Mac and commits the result. Or run
+`scripts/sync-translations` on your own Mac with macOS 15 or later.
+
 ## Credits and license
 
 TapGloss is derived from
