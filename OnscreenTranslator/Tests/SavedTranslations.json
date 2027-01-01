@@ -3,102 +3,116 @@
     "en" : {
       "ar" : {
         "phrases" : {
-          "تصل الحافلة إلى الساحة القديمة كل نصف ساعة حتى منتصف الليل" : null
-        }
+          "تصل الحافلة إلى الساحة القديمة كل نصف ساعة حتى منتصف الليل" : "The bus arrives at the old square every half hour until midnight"
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       },
       "es" : {
         "phrases" : {
-          "6 kilómetros" : null,
-          "Activadas" : null,
-          "Antes de salir" : null,
-          "Borrar" : null,
-          "Brillo" : null,
-          "Café con leche" : null,
-          "Cancelar" : null,
-          "Cómo llegar" : null,
-          "Dificultad" : null,
-          "Distancia" : null,
-          "Dos horas" : null,
-          "Duración" : null,
-          "El autobús sale de la plaza cada treinta minutos. El último vuelve a las ocho." : null,
-          "El puente viejo de la ciudad se terminó en 1897." : null,
-          "El sendero del lago" : null,
-          "Español" : null,
-          "Feliz cumpleaños 🎉 que tengas un gran día" : null,
-          "Fácil" : null,
-          "Gracias por su visita" : null,
-          "Idioma" : null,
-          "La foto se borrará de todos tus dispositivos." : null,
-          "Lleva agua y una chaqueta. Por la tarde hace frío, incluso en verano." : null,
-          "Mañana abrimos la nueva tienda del barrio, os esperamos a todos." : null,
-          "No sabía que el tren salía tan temprano." : null,
-          "Notificaciones" : null,
-          "Nunca" : null,
-          "Ofertas de verano" : null,
-          "Panadería del Puerto" : null,
-          "Sí, llego a las nueve." : null,
-          "Tostada con tomate" : null,
-          "Tu pedido llegará el martes por la tarde" : null,
-          "Ubicación" : null,
-          "Un paseo tranquilo entre pinos, con bancos para descansar y una vista del valle al final." : null,
-          "Zumo de naranja" : null,
-          "¿Borrar esta foto?" : null,
-          "¿Vienes a cenar con nosotros esta noche después del cine?" : null
-        }
+          "6 kilómetros" : "6 kilometers",
+          "Activadas" : "Activated",
+          "Antes de salir" : "Before leaving",
+          "Borrar" : "To delete",
+          "Brillo" : "Shine",
+          "Café con leche" : "White coffee",
+          "Cancelar" : "To cancel",
+          "Cómo llegar" : "How to get there",
+          "Dificultad" : "Difficulty",
+          "Distancia" : "Distance",
+          "Dos horas" : "Two hours",
+          "Duración" : "Duration",
+          "El autobús sale de la plaza cada treinta minutos. El último vuelve a las ocho." : "The bus leaves the square every thirty minutes. The last one comes back at eight.",
+          "El puente viejo de la ciudad se terminó en 1897." : "The old city bridge was completed in 1897.",
+          "El sendero del lago" : "The lake trail",
+          "Español" : "Spanish",
+          "Feliz cumpleaños 🎉 que tengas un gran día" : "Happy birthday 🎉 have a great day",
+          "Fácil" : "Easy",
+          "Gracias por su visita" : "Thank you for your visit",
+          "Idioma" : "Language",
+          "La foto se borrará de todos tus dispositivos." : "The photo will be erased from all your devices.",
+          "Lleva agua y una chaqueta. Por la tarde hace frío, incluso en verano." : "Bring water and a jacket. In the afternoon it's cold, even in summer.",
+          "Mañana abrimos la nueva tienda del barrio, os esperamos a todos." : "Tomorrow we open the new store in the neighborhood, we are waiting for you all.",
+          "No sabía que el tren salía tan temprano." : "I didn't know the train left so early.",
+          "Notificaciones" : "Notifications",
+          "Nunca" : "Never",
+          "Ofertas de verano" : "Summer offers",
+          "Panadería del Puerto" : "Bakery of the Port",
+          "Sí, llego a las nueve." : "Yes, I arrive at nine.",
+          "Tostada con tomate" : "Toast with tomato",
+          "Tu pedido llegará el martes por la tarde" : "Your order will arrive on Tuesday afternoon",
+          "Ubicación" : "Location",
+          "Un paseo tranquilo entre pinos, con bancos para descansar y una vista del valle al final." : "A quiet walk among pine trees, with benches to rest and a view of the valley at the end.",
+          "Zumo de naranja" : "Orange juice",
+          "¿Borrar esta foto?" : "Delete this photo?",
+          "¿Vienes a cenar con nosotros esta noche después del cine?" : "Are you coming to dinner with us tonight after the movies?"
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       },
       "ja" : {
         "phrases" : {
-          "いちごのケーキ" : null,
-          "お会計は席でどうぞ。カードも使えます。" : null,
-          "はちみつを無料で追加できます" : null,
-          "ブレンドコーヒー" : null,
-          "公園の案内は、ほかのパソコンでもSDK（Software Development Kit）を使って、だれでも簡単に変えられます。" : null,
-          "午前十一時まで、お飲み物にトーストとゆで卵が付きます。" : null,
-          "厚切りバタートースト" : null,
-          "図書館は九時に開きます" : null,
-          "抹茶ラテ" : null,
-          "数に限りがあります" : null,
-          "朝のセット" : null,
-          "本日のメニュー" : null,
-          "温かい、または冷たい一杯" : null,
-          "苦みが少なく、飲みやすい味" : null,
-          "駅前の小さな喫茶店です。ごゆっくりどうぞ。" : null
-        }
+          "いちごのケーキ" : "Strawberry cake",
+          "お会計は席でどうぞ。カードも使えます。" : "Please pay at your seat. You can also use a card.",
+          "はちみつを無料で追加できます" : "You can add honey for free",
+          "ブレンドコーヒー" : "Blended coffee",
+          "公園の案内は、ほかのパソコンでもSDK（Software Development Kit）を使って、だれでも簡単に変えられます。" : "Anyone can easily change the park guide using the SDK (Software Development Kit) on other computers.",
+          "午前十一時まで、お飲み物にトーストとゆで卵が付きます。" : "Toast and boiled eggs will be served with drinks until 11 a.m.",
+          "厚切りバタートースト" : "Thick-cut butter toast",
+          "図書館は九時に開きます" : "The library opens at nine o'clock",
+          "抹茶ラテ" : "Matcha latte",
+          "数に限りがあります" : "The number is limited",
+          "朝のセット" : "Morning set",
+          "本日のメニュー" : "Today's menu",
+          "温かい、または冷たい一杯" : "A cup of warm or cold",
+          "苦みが少なく、飲みやすい味" : "Less bitterness, easy to drink",
+          "駅前の小さな喫茶店です。ごゆっくりどうぞ。" : "It's a small coffee shop in front of the station. Please take your time."
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       },
       "ko" : {
         "phrases" : {
-          "1971년 처음 공개" : null,
-          "강가의 작은 산책로" : null,
-          "겨울 모자" : null,
-          "공원 안내 화면은 다른 컴퓨터에서도 SDK(Software Development Kit)를 통해 누구나 쉽게 바꿀 수 있다." : null,
-          "긴팔 셔츠" : null,
-          "따뜻한 양털 안감" : null,
-          "부드러운 면 소재" : null,
-          "산책로는 강을 따라 천천히 이어지고 봄이 되면 길 양쪽으로 벚꽃이 피어난다. 주말에는 가족과 함께 걷는 사람들이 많다." : null,
-          "새로 나온 기능은 다른 컴퓨터에서도 SDK(Software Development Kit)를 통해 누구나 쉽게 사용할 수 있다." : null,
-          "언제 도착하나?" : null
-        }
+          "1971년 처음 공개" : "First released in 1971",
+          "강가의 작은 산책로" : "A small walkway by the river",
+          "겨울 모자" : "Winter hat",
+          "공원 안내 화면은 다른 컴퓨터에서도 SDK(Software Development Kit)를 통해 누구나 쉽게 바꿀 수 있다." : "Anyone can easily change the park guide screen through the SDK (Software Development Kit) on other computers.",
+          "긴팔 셔츠" : "Long-sleeved shirt",
+          "따뜻한 양털 안감" : "Warm wool lining",
+          "부드러운 면 소재" : "Soft cotton material",
+          "산책로는 강을 따라 천천히 이어지고 봄이 되면 길 양쪽으로 벚꽃이 피어난다. 주말에는 가족과 함께 걷는 사람들이 많다." : "The promenade slowly continues along the river, and in spring, cherry blossoms bloom on both sides of the road. Many people walk with their families on weekends.",
+          "새로 나온 기능은 다른 컴퓨터에서도 SDK(Software Development Kit)를 통해 누구나 쉽게 사용할 수 있다." : "The new function can be easily used by anyone through SDK (Software Development Kit) on other computers.",
+          "언제 도착하나?" : "When will you arrive?"
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       },
       "ru" : {
         "phrases" : {
-          "Выйти из аккаунта" : null,
-          "Конфиденциальность" : null,
-          "Уведомления" : null,
-          "Язык и регион" : null
-        }
+          "Выйти из аккаунта" : "Log out of your account",
+          "Конфиденциальность" : "Confidentiality",
+          "Уведомления" : "Notifications",
+          "Язык и регион" : "Language and region"
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       },
       "th" : {
         "phrases" : {
-          "ข่าววันนี้" : null,
-          "รถไฟสายใหม่เปิดให้บริการแล้วในเช้าวันนี้ผู้โดยสารจำนวนมากรอขึ้นรถที่สถานีกลาง" : null
-        }
+          "ข่าววันนี้" : "Today's news",
+          "รถไฟสายใหม่เปิดให้บริการแล้วในเช้าวันนี้ผู้โดยสารจำนวนมากรอขึ้นรถที่สถานีกลาง" : "The new train is now open this morning. Many passengers are waiting to board at the central station."
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       },
       "zh-Hans" : {
         "phrases" : {
-          "今天下单的顾客可以免费领取一份小礼物，数量有限送完为止。" : null,
-          "立即购买" : null,
-          "限时优惠活动" : null
-        }
+          "今天下单的顾客可以免费领取一份小礼物，数量有限送完为止。" : "Customers who place an order today can receive a small gift for free, until the quantity is limited.",
+          "立即购买" : "Buy now",
+          "限时优惠活动" : "Limited-time discount activities"
+        },
+        "recordedOn" : "2027-01-01",
+        "recordedWith" : "macOS 26.7.3 (Build 25G342)"
       }
     }
   }
