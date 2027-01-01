@@ -1,0 +1,63 @@
+# Signs the app and uploads it to TestFlight. Runs only when started by hand.
+#
+# Repository secrets:
+#   APPLE_TEAM_ID    10-character team ID from the Apple developer account
+#   ASC_KEY_ID       App Store Connect API key ID (Admin access)
+#   ASC_ISSUER_ID    issuer ID shown above the list of keys
+#   ASC_PRIVATE_KEY  full text of the downloaded .p8 file
+name: testflight
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: testflight
+
+jobs:
+  upload:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    env:
+      # Sideloaded builds keep the ID in project.yml, so they update in place.
+      BUNDLE_ID: org.lazur.tapgloss
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select Xcode 26
+        run: sudo xcode-select -s /Applications/Xcode_26.3.app
+
+      - name: Generate Xcode project
+        run: |
+          brew install xcodegen
+          xcodegen generate
+
+      # Signing happens at export, so no development certificate is needed.
+      - name: Archive
+        run: |
+          xcodebuild archive -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
+            -destination 'generic/platform=iOS' -archivePath TapGloss.xcarchive \
+            PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Sign and upload
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey.p8"
+          trap 'rm -f "$key"' EXIT
+          (umask 077; printf '%s\n' "$ASC_PRIVATE_KEY" > "$key")
+          options="$RUNNER_TEMP/ExportOptions.plist"
+          plutil -create xml1 "$options"
+          plutil -insert method -string app-store-connect "$options"
+          plutil -insert destination -string upload "$options"
+          plutil -insert signingStyle -string automatic "$options"
+          plutil -insert teamID -string "$APPLE_TEAM_ID" "$options"
+          plutil -insert manageAppVersionAndBuildNumber -bool false "$options"
+          xcodebuild -exportArchive -archivePath TapGloss.xcarchive \
+            -exportOptionsPlist "$options" -exportPath export \
+            -allowProvisioningUpdates -authenticationKeyPath "$key" \
+            -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
