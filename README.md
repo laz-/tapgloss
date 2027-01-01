@@ -59,9 +59,11 @@ Shortcut:
 3. **Quick Look**
 
 If Shortcuts asks you to describe a shortcut, tap **Edit** to get to the list
-of actions. To see app names in History, also add **Get Current App** at the
-top, then tap the arrow on the translate action and set **Source App** to
-**Current App**.
+of actions.
+
+Optional, to see app names in History: add **Get Current App** and drag it above
+**Take Screenshot**. Then tap the arrow on the translate action, tap **Source
+App** and choose **Current App**.
 
 To run it, choose the Shortcut in **Settings → Action Button**. No Action
 Button? Use **Settings → Accessibility → Touch → Back Tap**.

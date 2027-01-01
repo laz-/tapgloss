@@ -336,15 +336,16 @@ struct ShortcutInstructions: View {
                 step("eye", "Quick Look",
                      detail: "Swipe to compare with the original")
 
+                Text("Optional, to see app names in History:")
+                    .foregroundStyle(.secondary)
+                step("app.badge", "Get Current App",
+                     detail: "Drag it above Take Screenshot. Then tap the arrow on Translate, tap Source App and choose Current App.")
+
                 Link(destination: ShortcutSetup.newShortcut) {
                     Label("Open Shortcuts", systemImage: "arrow.up.forward.app")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
-
-                Text("To see app names in History, also add Get Current App at the top. Then tap the arrow on Translate and set Source App to Current App.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
             }
 
             Divider()
