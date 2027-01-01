@@ -7,14 +7,16 @@
   <p><strong>Translate screens in place.</strong></p>
 </div>
 
-TapGloss takes a screenshot of whatever is on your iPhone screen and puts the
-translation back into the image, where the original text was. Press the Action
-Button and the translated screenshot opens in Quick Look. Swipe to see the
-original.
+TapGloss translates whatever you see on your iPhone screen. It's quick and easy:
+press the Action Button, and a translated screenshot opens in Apple's Quick Look
+over the app you're in. It's private too, with translation done locally on your
+device.
 
-- **Free and open source.** No account, ads or subscription.
-- **On your iPhone.** Text is read and translated on the phone. There's no cloud
-  translation, and the app doesn't send your screenshots or text anywhere.
+No ads. No subscriptions. No funny business. The code is open source here on
+GitHub.
+
+- **Everything stays in place.** Each translation sits where the original text
+  was. Swipe to see the original.
 - **Several languages at once.** Pick the ones you run into.
 - **History, if you want it.** Tap a saved screen to flip between the
   translation and the original, or copy the text.
