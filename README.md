@@ -3,7 +3,7 @@
     <source media="(prefers-color-scheme: dark)" srcset="OnscreenTranslator/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png">
     <img src="OnscreenTranslator/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-light.png" width="112" alt="TapGloss icon">
   </picture>
-  <h1>TapGloss: Screen Translator</h1>
+  <h1>TapGloss: iOS Screen Translator</h1>
   <p><strong>Translate screens in place.</strong></p>
 </div>
 
