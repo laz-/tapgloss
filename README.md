@@ -1,32 +1,33 @@
 <div align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/icon/icon-dark.svg">
-    <img src="docs/icon/icon-light.svg" width="112" alt="Unforeign icon">
+    <source media="(prefers-color-scheme: dark)" srcset="OnscreenTranslator/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-dark.png">
+    <img src="OnscreenTranslator/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-light.png" width="112" alt="TapGloss icon">
   </picture>
-  <h1>Unforeign: Screen Translator</h1>
-  <p><strong>Press the Action Button. Read the screen in your language.</strong></p>
+  <h1>TapGloss: Screen Translator</h1>
+  <p><strong>Translate screens in place.</strong></p>
 </div>
 
-Unforeign translates whatever is on your iPhone screen and opens the result in
-Quick Look, right over the app you're using. Each translation sits where the
-original text was. Swipe to see the original.
+TapGloss takes a screenshot of whatever is on your iPhone screen and puts the
+translation back into the image, where the original text was. Press the Action
+Button and the translated screenshot opens in Quick Look. Swipe to see the
+original.
 
 - **Free and open source.** No account, ads or subscription.
-- **On your iPhone.** Your screen is read and translated on the phone, and the
-  app doesn't send it anywhere.
+- **On your iPhone.** Text is read and translated on the phone. There's no cloud
+  translation, and the app doesn't send your screenshots or text anywhere.
 - **Several languages at once.** Pick the ones you run into.
 - **History, if you want it.** Tap a saved screen to flip between the
   translation and the original, or copy the text.
 
 ## Get it
 
-You need an iPhone with iOS 26 or later. Unforeign isn't on the App Store yet,
+You need an iPhone with iOS 26 or later. TapGloss isn't on the App Store yet,
 so for now you can:
 
 - **Sideload it.** Sign in to GitHub, open the latest passing
-  [build of main](https://github.com/laz-/unforeign/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess),
-  and download **ipa**. It's unsigned, so install it with a tool that signs
-  apps, such as SideStore.
+  [build of main](../../actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess),
+  download **ipa** and unzip it to get `TapGloss.ipa`. It's unsigned, so
+  install it with a tool that signs apps, such as SideStore.
 - **Build it.** See [Development](#development).
 
 ## Set it up
@@ -60,8 +61,8 @@ You need Xcode 26 or later and
 [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```sh
-git clone https://github.com/laz-/unforeign
-cd unforeign
+git clone https://github.com/laz-/tapgloss
+cd tapgloss
 xcodegen generate
 open OnscreenTranslator.xcodeproj
 ```
@@ -76,6 +77,6 @@ welcome. Remove anything private from screenshots before you post them.
 
 ## Credits and license
 
-Unforeign is derived from
+TapGloss is derived from
 [OnscreenTranslator](https://github.com/yeshengliu/OnscreenTranslator) by
 Yesheng Liu. Both are under the [MIT License](LICENSE).
