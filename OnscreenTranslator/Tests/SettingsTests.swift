@@ -33,6 +33,12 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual((manifest as? [String: Any])?["NSPrivacyTracking"] as? Bool, false)
     }
 
+    func testEveryTargetLanguageHasQuickLookTitles() {
+        XCTAssertEqual(Set(ResultTitles.all.keys), Set(SupportedLanguage.all.map(\.code)))
+        XCTAssertEqual(ResultTitles.forLanguage("es-ES").translated, "Traducido")
+        XCTAssertEqual(ResultTitles.forLanguage("xx").translated, "Translated")
+    }
+
     func testNoChosenLanguagesMeansNoLimits() {
         let settings = AppSettings(targetLanguageCode: "en", sourceLanguages: [], understoodLanguages: [])
         XCTAssertEqual(settings.ocrLanguages, [])

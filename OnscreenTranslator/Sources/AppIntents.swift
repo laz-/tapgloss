@@ -74,10 +74,12 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         } }
 
         // Translation first, so Quick Look opens on it; swipe for the original.
-        var files = [IntentFile(data: data, filename: "translated-screenshot.png", type: .png)]
+        // Quick Look shows the file names as titles.
+        let titles = ResultTitles.forLanguage(settings.targetLanguageCode)
+        var files = [IntentFile(data: data, filename: "\(titles.translated).png", type: .png)]
         let includeOriginal = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
         if includeOriginal, let originalData = image.pngData() {
-            files.append(IntentFile(data: originalData, filename: "original-screenshot.png", type: .png))
+            files.append(IntentFile(data: originalData, filename: "\(titles.original).png", type: .png))
         }
         return .result(value: files)
     }
