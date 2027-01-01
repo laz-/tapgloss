@@ -36,8 +36,17 @@ struct ScreenshotRenderer: Sendable {
 
         let pieces = Self.pieces(boxes, translations, skippedIndices: skippedIndices, bitmap: bitmap)
 
+        var layout = TextLayout(bitmap: bitmap, pieces: pieces)
+        let translated = pieces.enumerated().compactMap { index, piece in
+            piece.translation.map { text in
+                let color = Self.readable(piece.style.foreground, on: piece.style.background)
+                let lines = layout.place(text, at: index, color: color)
+                return (piece: piece, lines: lines, area: layout.placed[layout.placed.count - 1])
+            }
+        }
+
         // Cover the old text first, so no patch lands on a finished translation.
-        for piece in pieces where piece.translation != nil {
+        for (piece, _, area) in translated {
             for line in piece.lines {
                 if line.isFlat, let (patch, clean) = bitmap.erasing(line) {
                     context.draw(clean, in: flip(patch))
@@ -47,13 +56,17 @@ struct ScreenshotRenderer: Sendable {
                 context.setFillColor(line.background.cgColor)
                 context.fill(flip(patch.intersection(canvas)))
             }
+            // On a picture, a translated line can be longer than the old line
+            // it replaces, and would end on the picture.
+            if !piece.style.isFlat {
+                context.setFillColor(piece.style.background.cgColor)
+                let old = piece.lines.map(\.rect).reduce(CGRect.null) { $0.union($1) }
+                context.fill(flip(area.intersection(old).insetBy(dx: -3, dy: -2).intersection(canvas)))
+            }
         }
 
-        var layout = TextLayout(bitmap: bitmap, pieces: pieces)
-        for (index, piece) in pieces.enumerated() {
-            guard let text = piece.translation else { continue }
-            let color = Self.readable(piece.style.foreground, on: piece.style.background)
-            for line in layout.place(text, at: index, color: color) {
+        for (_, lines, _) in translated {
+            for line in lines {
                 context.textPosition = CGPoint(x: line.origin.x, y: canvas.height - line.origin.y)
                 CTLineDraw(line.line, context)
             }
