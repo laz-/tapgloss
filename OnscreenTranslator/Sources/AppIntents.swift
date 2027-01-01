@@ -4,14 +4,22 @@ import UniformTypeIdentifiers
 
 struct TranslateCurrentScreenshotIntent: AppIntent {
     static let title: LocalizedStringResource = "Translate Current Screenshot"
-    static let description = IntentDescription("Recognize text in a screenshot, translate it, and return the translated PNG, optionally followed by the original.")
+    static let description = IntentDescription("Recognize text in a screenshot, translate it, and return the translated PNG, optionally followed by the original.", searchKeywords: ["Translate Screen", "Translate Screenshot"])
     static let openAppWhenRun = false
 
     private static let timeLimit: Double = 26
     /// Leaves time to draw the result, or to report why translation failed.
     private static let translationTimeLimit: Double = 23
 
-    @Parameter(title: "Screenshot", description: "The image to translate.")
+    /// Connects to Take Screenshot when this action is added right after it.
+    /// Without that, Shortcuts shows a file picker, and the screenshot is only
+    /// offered after a long press.
+    @Parameter(
+        title: "Screenshot",
+        description: "The image to translate.",
+        supportedContentTypes: [.image],
+        inputConnectionBehavior: .connectToPreviousIntentResult
+    )
     var screenshot: IntentFile
 
     @Parameter(title: "Target Language", description: "A language name or code, such as Korean or ko. Leave blank to use the app's setting.")
@@ -19,6 +27,13 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
 
     @Parameter(title: "Source App", description: "App that was in front when the screenshot was taken. Pass the result of Get Current App (run before Take Screenshot). Shown in History.")
     var sourceApp: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Translate \(\.$screenshot)") {
+            \.$targetLanguage
+            \.$sourceApp
+        }
+    }
 
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
         guard let opened = UIImage(data: screenshot.data) else {

@@ -300,14 +300,13 @@ struct ShortcutInstructions: View {
                 }
                 .buttonStyle(.borderedProminent)
             } else {
-                Text("Create a Shortcut with these actions, in order:")
+                Text("Create a Shortcut with these three actions, in order. If Shortcuts asks you to describe one, tap Edit.")
                     .foregroundStyle(.secondary)
 
-                step("app.badge", "Get Current App")
                 step("camera.viewfinder", "Take Screenshot")
                 step("character.bubble", "Translate Current Screenshot",
-                     detail: "Screenshot: Screenshot. Source App: Current App")
-                step("eye", "Show in Quick Look",
+                     detail: "Search for TapGloss to find it. Add it right after Take Screenshot so it uses that picture.")
+                step("eye", "Quick Look",
                      detail: "Swipe to compare with the original")
 
                 Link(destination: ShortcutSetup.newShortcut) {
@@ -315,6 +314,10 @@ struct ShortcutInstructions: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.bordered)
+
+                Text("To see app names in History, also add Get Current App at the top. Then tap the arrow on Translate and set Source App to Current App.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
 
             Divider()

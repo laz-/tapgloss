@@ -38,11 +38,15 @@ so for now you can:
 The app walks you through choosing and downloading languages, then making this
 Shortcut:
 
-1. **Get Current App**
-2. **Take Screenshot**
-3. **Translate Current Screenshot**, with **Screenshot** set to the screenshot
-   and **Source App** set to the current app
-4. **Show in Quick Look**
+1. **Take Screenshot**
+2. **Translate Current Screenshot**. Search for "TapGloss" to find it. Added
+   right after **Take Screenshot**, it uses that picture by itself.
+3. **Quick Look**
+
+If Shortcuts asks you to describe a shortcut, tap **Edit** to get to the list
+of actions. To see app names in History, also add **Get Current App** at the
+top, then tap the arrow on the translate action and set **Source App** to
+**Current App**.
 
 To run it, choose the Shortcut in **Settings → Action Button**. No Action
 Button? Use **Settings → Accessibility → Touch → Back Tap**.
