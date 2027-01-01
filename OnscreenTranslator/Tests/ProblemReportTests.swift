@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 @testable import OnscreenTranslator
 
@@ -37,5 +38,50 @@ final class ProblemReportTests: XCTestCase {
         let url = try XCTUnwrap(ReportLink.email(to: "support@example.com", subject: "A & B", body: "1 + 1\n가격"))
         XCTAssertEqual(url.scheme, "mailto")
         XCTAssertEqual(query(url), ["subject": "A & B", "body": "1 + 1\n가격"])
+    }
+
+    /// The email screen once closed by itself right after it opened.
+    @MainActor
+    func testEmailScreenStaysOpen() async throws {
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        defer { window.isHidden = true }
+
+        // The email section has more rows when there are pictures.
+        for report in [ProblemReport(), ProblemReport(original: picture, translated: picture)] {
+            let mail = MailAttempt()
+            var appeared = 0
+            var disappeared = 0
+            let screen = Text("Email").onAppear { appeared += 1 }.onDisappear { disappeared += 1 }
+            window.rootViewController = UIHostingController(rootView: ReportView(
+                report: report, canSendMail: true, mail: mail, testMailScreen: AnyView(screen)
+            ))
+            window.makeKeyAndVisible()
+            try await Task.sleep(for: .seconds(1))
+            mail.open()
+            try await Task.sleep(for: .seconds(3))
+            XCTAssertTrue(mail.isOpen)
+            XCTAssertEqual(appeared, 1)
+            XCTAssertEqual(disappeared, 0)
+            XCTAssertNotNil(window.rootViewController?.presentedViewController)
+        }
+    }
+
+    @MainActor
+    func testEmailScreenThatClosesByItselfIsAFailure() {
+        let mail = MailAttempt()
+        let start = Date()
+        mail.open(now: start)
+        XCTAssertEqual(mail.outcome(now: start + 0.5), .failed)
+        XCTAssertEqual(mail.outcome(now: start + 10), .cancelled)
+        mail.finish(.cancelled)
+        XCTAssertFalse(mail.isOpen)
+        XCTAssertEqual(mail.outcome(now: start + 0.5), .failed)
+        mail.finish(.sent)
+        XCTAssertEqual(mail.outcome(now: start + 0.5), .failed)
+        XCTAssertEqual(mail.outcome(now: start + 10), .sent)
+        mail.finish(.failed)
+        XCTAssertEqual(mail.outcome(now: start + 10), .failed)
     }
 }

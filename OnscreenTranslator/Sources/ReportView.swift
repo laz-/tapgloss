@@ -4,15 +4,32 @@ import SwiftUI
 /// Shows everything a report contains and lets the user choose where it goes.
 struct ReportView: View {
     let report: ProblemReport
-    var canSendMail = MFMailComposeViewController.canSendMail()
+    private let canSendMail: Bool
+    /// Tests replace Apple's email screen, which doesn't work in the simulator.
+    private let testMailScreen: AnyView?
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
     @State private var problem = ""
     @State private var attachesPictures = false
-    @State private var showsMail = false
+    @StateObject private var mail: MailAttempt
+    @State private var mailScreenFailed = false
+    @State private var showsMailTrouble = false
     @State private var showsNoMailApp = false
+    @State private var saveMessage: String?
     @State private var showsPasteHint = false
+
+    init(
+        report: ProblemReport,
+        canSendMail: Bool = MFMailComposeViewController.canSendMail(),
+        mail: MailAttempt? = nil,
+        testMailScreen: AnyView? = nil
+    ) {
+        self.report = report
+        self.canSendMail = canSendMail
+        self.testMailScreen = testMailScreen
+        _mail = StateObject(wrappedValue: mail ?? MailAttempt())
+    }
 
     private var details: String {
         report.details(
@@ -58,6 +75,42 @@ struct ReportView: View {
                     Button("Cancel", role: .cancel) { dismiss() }
                 }
             }
+            // Not on the email section: a sheet on a section with a footer is
+            // presented twice, and closes by itself.
+            .sheet(isPresented: $mail.isOpen, onDismiss: mailClosed) {
+                if let testMailScreen {
+                    testMailScreen
+                } else {
+                    MailView(
+                        address: AppInfo.supportEmail,
+                        subject: subject,
+                        message: emailBody,
+                        pictures: pictures,
+                        onFinish: mail.finish
+                    )
+                    .ignoresSafeArea()
+                }
+            }
+            .alert("Apple's email screen closed by itself", isPresented: $showsMailTrouble) {
+                Button("Open Mail App", action: openMailApp)
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your report may not have been sent. You can send it from your mail app instead. To add the pictures, save them first.")
+            }
+            .alert("No mail app found", isPresented: $showsNoMailApp) {
+                Button("Copy Report") {
+                    UIPasteboard.general.string = "\(AppInfo.supportEmail)\n\n\(subject)\n\n\(emailBody)"
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("You can copy the report and send it to \(AppInfo.supportEmail) yourself.")
+            }
+            .alert(saveMessage ?? "", isPresented: Binding(
+                get: { saveMessage != nil },
+                set: { if !$0 { saveMessage = nil } }
+            )) {
+                Button("OK", role: .cancel) {}
+            }
             .alert("Paste your description", isPresented: $showsPasteHint) {
                 Button("Open GitHub") { openURL(ReportLink.gitHub(description: description, details: details).url) }
             } message: {
@@ -68,7 +121,7 @@ struct ReportView: View {
 
     private var emailSection: some View {
         Section {
-            if report.hasPictures, canSendMail {
+            if canAttach {
                 Toggle("Attach the pictures", isOn: $attachesPictures)
                 if attachesPictures {
                     HStack(spacing: 12) {
@@ -84,26 +137,30 @@ struct ReportView: View {
                     .accessibilityLabel("The original and translated pictures")
                 }
             }
-            Button("Email the Developer", systemImage: "envelope") { sendEmail() }
-        } footer: {
-            Text(report.hasPictures && !canSendMail
-                 ? "Only the developer gets it. You can add the picture in your mail app."
-                 : "Only the developer gets it.")
-        }
-        .sheet(isPresented: $showsMail) {
-            MailView(address: AppInfo.supportEmail, subject: subject, message: emailBody, pictures: attachesPictures ? pictures : []) { sent in
-                showsMail = false
-                if sent { dismiss() }
+            Button("Email the Developer", systemImage: "envelope", action: sendEmail)
+            if report.hasPictures, !canAttach {
+                Button("Save the Pictures", systemImage: "square.and.arrow.down") {
+                    Task { await savePictures() }
+                }
             }
-            .ignoresSafeArea()
-        }
-        .alert("No mail app found", isPresented: $showsNoMailApp) {
-            Button("Copy Address") { UIPasteboard.general.string = AppInfo.supportEmail }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("You can write to \(AppInfo.supportEmail).")
+        } footer: {
+            Text(emailFooter)
         }
     }
+
+    private var emailFooter: String {
+        if !report.hasPictures { return "Opens your mail app. Only the developer gets the report." }
+        if !canAttach {
+            return "Opens your mail app. Only the developer gets the report. To add the pictures, save them to Photos first and attach them there."
+        }
+        return attachesPictures
+            ? "Uses Apple's Mail, which can attach the pictures. Only the developer gets the report."
+            : "Opens your mail app. Only the developer gets the report."
+    }
+
+    /// A link to a mail app can't carry pictures. Apple's email screen can, but
+    /// only uses accounts from Apple's Mail.
+    private var canAttach: Bool { report.hasPictures && canSendMail && !mailScreenFailed }
 
     private var subject: String { "TapGloss problem (\(AppInfo.version))" }
     private var emailBody: String { "\(description)\n\n\(details)" }
@@ -115,10 +172,37 @@ struct ReportView: View {
     }
 
     private func sendEmail() {
-        if canSendMail {
-            showsMail = true
-        } else if let url = ReportLink.email(to: AppInfo.supportEmail, subject: subject, body: emailBody) {
-            openURL(url) { opened in if !opened { showsNoMailApp = true } }
+        if canAttach, attachesPictures {
+            mail.open()
+        } else {
+            openMailApp()
+        }
+    }
+
+    /// Opens the mail app the user chose in iOS Settings, such as Gmail.
+    private func openMailApp() {
+        guard let link = ReportLink.email(to: AppInfo.supportEmail, subject: subject, body: emailBody) else {
+            showsNoMailApp = true
+            return
+        }
+        openURL(link) { opened in if !opened { showsNoMailApp = true } }
+    }
+
+    private func savePictures() async {
+        var message: String?
+        for image in [report.original, report.translated].compactMap({ $0 }) {
+            message = await PhotoSaver.save(image)
+        }
+        saveMessage = message
+    }
+
+    private func mailClosed() {
+        switch mail.outcome() {
+        case .sent: dismiss()
+        case .cancelled: break
+        case .failed:
+            mailScreenFailed = true
+            showsMailTrouble = true
         }
     }
 
@@ -133,13 +217,43 @@ struct ReportView: View {
     }
 }
 
+/// One use of Apple's email screen, to notice when it closes without the user.
+@MainActor
+final class MailAttempt: ObservableObject {
+    enum Outcome { case sent, cancelled, failed }
+
+    /// Nobody sends or cancels an email this fast.
+    static let shortest: TimeInterval = 1.5
+
+    @Published var isOpen = false
+    private var openedAt = Date.distantPast
+    private var result: MFMailComposeResult?
+
+    func open(now: Date = Date()) {
+        openedAt = now
+        result = nil
+        isOpen = true
+    }
+
+    /// What Apple's screen reports. It can also close without reporting.
+    func finish(_ result: MFMailComposeResult) {
+        self.result = result
+        isOpen = false
+    }
+
+    func outcome(now: Date = Date()) -> Outcome {
+        if result == .failed || now.timeIntervalSince(openedAt) < Self.shortest { return .failed }
+        return result == .sent ? .sent : .cancelled
+    }
+}
+
 /// Apple's email screen, where the user can still change everything.
 private struct MailView: UIViewControllerRepresentable {
     let address: String
     let subject: String
     let message: String
     let pictures: [(name: String, data: Data)]
-    let onFinish: (_ sent: Bool) -> Void
+    let onFinish: (MFMailComposeResult) -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(onFinish: onFinish) }
 
@@ -158,16 +272,16 @@ private struct MailView: UIViewControllerRepresentable {
     func updateUIViewController(_ mail: MFMailComposeViewController, context: Context) {}
 
     final class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
-        let onFinish: (Bool) -> Void
+        let onFinish: (MFMailComposeResult) -> Void
 
-        init(onFinish: @escaping (Bool) -> Void) { self.onFinish = onFinish }
+        init(onFinish: @escaping (MFMailComposeResult) -> Void) { self.onFinish = onFinish }
 
         func mailComposeController(
             _ controller: MFMailComposeViewController,
             didFinishWith result: MFMailComposeResult,
             error: Error?
         ) {
-            onFinish(result == .sent)
+            onFinish(error == nil ? result : .failed)
         }
     }
 }
