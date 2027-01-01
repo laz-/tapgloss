@@ -52,6 +52,16 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: Keys.shortcutHasRun))
     }
 
+    func testTestBuildsAddTheirNumberToQuickLookTitles() {
+        let spanish = ResultTitles.forLanguage("es")
+        XCTAssertEqual(
+            spanish.adding(build: "142"), ResultTitles(translated: "Traducido · 142", original: "Original · 142")
+        )
+        XCTAssertEqual(spanish.adding(build: nil), spanish)
+        // Tests are compiled like the App Store version in this.
+        XCTAssertNil(ResultTitles.shownBuild)
+    }
+
     func testNoChosenLanguagesMeansNoLimits() {
         let settings = AppSettings(targetLanguageCode: "en", sourceLanguages: [], understoodLanguages: [])
         XCTAssertEqual(settings.ocrLanguages, [])

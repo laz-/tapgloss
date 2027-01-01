@@ -74,6 +74,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         // Translation first, so Quick Look opens on it; swipe for the original.
         // Quick Look shows the file names as titles.
         let titles = ResultTitles.forLanguage(settings.targetLanguageCode)
+            .adding(build: ResultTitles.shownBuild)
         var files = [IntentFile(data: data, filename: "\(titles.translated).png", type: .png)]
         let includeOriginal = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
         if includeOriginal, let originalData = image.pngData() {

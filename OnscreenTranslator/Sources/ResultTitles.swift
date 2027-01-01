@@ -1,3 +1,5 @@
+import Foundation
+
 /// "Translated" and "Original" in the language the screen was translated into.
 struct ResultTitles: Equatable {
     let translated: String
@@ -5,6 +7,23 @@ struct ResultTitles: Equatable {
 
     static func forLanguage(_ code: String) -> ResultTitles {
         SupportedLanguage.match(code).flatMap { all[$0.code] } ?? english
+    }
+
+    /// The IPA from build.yml, for testing, adds its build number, so that a
+    /// screenshot of Quick Look tells which build made it: "Translated · 142".
+    /// Only build.yml sets `SHOWS_BUILD_NUMBER`. TestFlight uploads can become
+    /// the App Store version as they are, so those are compiled without it.
+    static var shownBuild: String? {
+        #if SHOWS_BUILD_NUMBER
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String
+        #else
+        nil
+        #endif
+    }
+
+    func adding(build: String?) -> ResultTitles {
+        guard let build else { return self }
+        return ResultTitles(translated: "\(translated) · \(build)", original: "\(original) · \(build)")
     }
 
     private static let english = ResultTitles(translated: "Translated", original: "Original")
