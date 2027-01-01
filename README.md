@@ -68,8 +68,8 @@ App** and choose **Current App**.
 To run it, choose the Shortcut in **Settings → Action Button**. No Action
 Button? Use **Settings → Accessibility → Touch → Back Tap**.
 
-Already have a picture? Share it to TapGloss from Photos, or choose or paste it in
-the app.
+Already have pictures? Select one or several in Photos and share them to TapGloss.
+You can also choose or paste a picture in the app.
 
 ## Good to know
 

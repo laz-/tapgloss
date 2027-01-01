@@ -4,8 +4,9 @@ In the app, open the translation and choose **Report a Problem** from the menu
 at the top, or use Settings → About. It fills in your app version, iPhone model,
 iOS version and languages, and shows you everything before you send it.
 
-**If the Shortcut gave you a bad result**, swipe to the original in Quick Look,
-share it to TapGloss, and report the problem from there.
+**If the Shortcut or the share sheet gave you a bad result**, open it in
+TapGloss's History and report the problem from there. If History is off, save
+the original picture, choose it in TapGloss and report that result.
 
 You can also write to:
 
