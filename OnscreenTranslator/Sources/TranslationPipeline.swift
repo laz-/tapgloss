@@ -10,6 +10,33 @@ struct TranslationOutput: Sendable {
     let partialFailureNote: String?
 }
 
+extension TranslationOutput {
+    var translatedText: String {
+        Transcript.make(rects: boxes.map(\.rect), texts: translations)
+    }
+
+    var originalText: String {
+        Transcript.make(rects: boxes.map(\.rect), texts: boxes.map(\.text))
+    }
+
+    /// e.g. "KO→EN", from the text that changed.
+    func languagePair(for settings: AppSettings) -> String? {
+        let changed = zip(boxes, translations)
+            .filter { $0.0.text != $0.1 }
+            .map(\.0.text)
+            .joined(separator: " ")
+        return LanguageDetector.detect(changed, allowed: BoxTranslator.relevantLanguageCodes(for: settings)).map {
+            "\(LanguageDetector.baseCode($0).uppercased())→\(LanguageDetector.baseCode(settings.targetLanguageCode).uppercased())"
+        }
+    }
+}
+
+enum ProcessingStage: String, Sendable {
+    case recognizing = "Reading the text…"
+    case translating = "Translating…"
+    case rendering = "Drawing the result…"
+}
+
 /// From screenshot to translated screenshot, for both the Shortcut and the app.
 enum ScreenshotTranslator {
     static func translate(
@@ -37,6 +64,11 @@ enum ScreenshotTranslator {
             deadline: deadline,
             engine: engine
         )
+
+        // An identical copy labeled "Translated" would only confuse.
+        guard result.translations != boxes.map(\.text) else {
+            throw TranslationError.nothingToTranslate
+        }
 
         await onStage(.rendering)
         let rendered = try ScreenshotRenderer().render(

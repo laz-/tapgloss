@@ -12,7 +12,7 @@ enum ImageScaler {
 
     static func downscale(_ image: UIImage, maxLongEdge: CGFloat = defaultMaxLongEdge) -> UIImage {
         let longEdge = max(image.size.width, image.size.height) * image.scale
-        guard longEdge > maxLongEdge else { return image }
+        guard longEdge > maxLongEdge else { return upright(image) }
 
         let ratio = maxLongEdge / longEdge
         let targetSize = CGSize(
@@ -26,6 +26,18 @@ enum ImageScaler {
         let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
         return renderer.image { _ in
             image.draw(in: CGRect(origin: .zero, size: targetSize))
+        }
+    }
+
+    /// Redraws a photo that is stored sideways. `cgImage` ignores the rotation,
+    /// so its text couldn't be read and the result came out turned.
+    static func upright(_ image: UIImage) -> UIImage {
+        guard image.imageOrientation != .up else { return image }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = image.scale
+        format.opaque = true
+        return UIGraphicsImageRenderer(size: image.size, format: format).image { _ in
+            image.draw(at: .zero)
         }
     }
 }

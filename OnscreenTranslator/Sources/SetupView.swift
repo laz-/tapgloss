@@ -50,6 +50,13 @@ struct SetupView: View {
         }
     }
 
+    private var needsLanguage: Bool { settings.snapshot().sourceLanguages.isEmpty }
+
+    private var continueTitle: String {
+        if needsLanguage { return "Choose a language to translate" }
+        return step == .history ? "Done" : "Continue"
+    }
+
     private var continueButton: some View {
         Button {
             if step == .history {
@@ -61,13 +68,13 @@ struct SetupView: View {
                 storedStep = step.rawValue + 1
             }
         } label: {
-            Text(step == .history ? "Done" : "Continue")
+            Text(continueTitle)
                 .font(.headline)
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 6)
         }
         .buttonStyle(.borderedProminent)
-        .disabled(settings.snapshot().sourceLanguages.isEmpty)
+        .disabled(needsLanguage)
         .padding()
         .background(.bar)
     }
@@ -198,6 +205,7 @@ struct LanguageDownloadRows: View {
     }
 
     @State private var statuses: [String: Status] = [:]
+    @State private var checkedTarget = ""
     @State private var errorMessage: String?
 
     private var sources: [String] { settings.snapshot().sourceLanguages }
@@ -224,9 +232,8 @@ struct LanguageDownloadRows: View {
                 }
             }
         }
-        .task(id: sources + [settings.targetLanguageCode]) { await refresh() }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await refresh() } }
+        .task(id: sources + [settings.targetLanguageCode, "\(scenePhase)"]) {
+            if scenePhase == .active { await watch() }
         }
         if let errorMessage {
             Text(errorMessage)
@@ -235,10 +242,27 @@ struct LanguageDownloadRows: View {
         }
     }
 
-    private func refresh() async {
+    /// Keeps the rows right while they're on screen. iOS can call an installed
+    /// language missing while its translation service starts, so a download is
+    /// only offered after several checks agree. Checking goes on after that, to
+    /// notice languages that finish downloading or arrive some other way.
+    private func watch() async {
         let target = settings.targetLanguageCode
-        for code in sources where statuses[code] != .downloading {
-            statuses[code] = await status(code, target: target)
+        if checkedTarget != target {
+            checkedTarget = target
+            statuses = statuses.filter { $0.value == .downloading }
+        }
+        var checks = 0
+        while !Task.isCancelled {
+            checks += 1
+            for code in sources where statuses[code] != .downloading {
+                let result = await status(code, target: target)
+                // A download may have started in the meantime.
+                guard !Task.isCancelled, statuses[code] != .downloading else { continue }
+                if result == .ready || checks >= 4 { statuses[code] = result }
+            }
+            if sources.allSatisfy({ statuses[$0] == .ready }) { return }
+            try? await Task.sleep(for: .seconds(checks < 4 ? 0.7 : 3))
         }
     }
 
@@ -253,6 +277,8 @@ struct LanguageDownloadRows: View {
         statuses[code] = .downloading
         do {
             try await AppleTranslationService().download(source: code, target: target)
+        } catch let error where error is CancellationError || (error as? CocoaError)?.code == .userCancelled {
+            // Closing Apple's download sheet isn't a failure.
         } catch {
             errorMessage = "\(SupportedLanguage.promptName(forCode: code)) didn't download. \(error.localizedDescription)"
         }

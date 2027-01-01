@@ -1,3 +1,4 @@
+import ImageIO
 import UIKit
 
 @MainActor
@@ -34,24 +35,25 @@ final class TranslationHistory: ObservableObject {
         persist()
     }
 
-    func outputImage(for record: TranslationRecord) -> UIImage? {
-        ImageStorage.load(name: record.outputImageName)
+    /// Saves a finished translation. The user already has the result, so a
+    /// failure here (a full disk, say) isn't worth interrupting them for.
+    func save(_ output: TranslationOutput, original: UIImage, settings: AppSettings, sourceApp: String? = nil) {
+        try? add(
+            outputImage: output.image,
+            sourceImage: original,
+            targetLanguage: settings.targetLanguage,
+            recognizedCount: output.boxes.count,
+            sourceApp: sourceApp,
+            languagePair: output.languagePair(for: settings),
+            translatedText: output.translatedText,
+            originalText: output.originalText
+        )
     }
 
     func remove(_ record: TranslationRecord) {
         ImageStorage.delete(name: record.sourceImageName)
         ImageStorage.delete(name: record.outputImageName)
         records.removeAll { $0.id == record.id }
-        persist()
-    }
-
-    func remove(at offsets: IndexSet) {
-        for index in offsets {
-            let record = records[index]
-            ImageStorage.delete(name: record.sourceImageName)
-            ImageStorage.delete(name: record.outputImageName)
-        }
-        records.remove(atOffsets: offsets)
         persist()
     }
 
@@ -103,6 +105,16 @@ enum ImageStorage {
 
     static func load(name: String) -> UIImage? {
         UIImage(contentsOfFile: url(for: name).path)
+    }
+
+    /// A small version for lists, without decoding the whole screenshot.
+    static func thumbnail(name: String, maxPixels: Int) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url(for: name) as CFURL, nil),
+              let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [
+                  kCGImageSourceCreateThumbnailFromImageAlways: true,
+                  kCGImageSourceThumbnailMaxPixelSize: maxPixels
+              ] as CFDictionary) else { return nil }
+        return UIImage(cgImage: image)
     }
 
     static func delete(name: String) {

@@ -84,7 +84,7 @@ struct AppleTranslationService {
                         // make an installed pair look like a missing one.
                         guard await engine.status(from: sourceCode, to: targetLanguageCode) == .installed else {
                             throw TranslationError.appleLanguageUnavailable(
-                                "It isn't downloaded yet. Open the app and download it in Settings."
+                                "It isn't downloaded yet. Open TapGloss and download it in Settings."
                             )
                         }
                         return try await engine.translate(

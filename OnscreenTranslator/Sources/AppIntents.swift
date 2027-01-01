@@ -21,9 +21,10 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
     var sourceApp: String?
 
     func perform() async throws -> some IntentResult & ReturnsValue<[IntentFile]> {
-        guard let image = UIImage(data: screenshot.data) else {
+        guard let opened = UIImage(data: screenshot.data) else {
             throw TranslationError.unreadableImage
         }
+        let image = ImageScaler.upright(opened)
 
         var settings = AppSettings.fromDefaults()
         if let override = targetLanguage?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {
@@ -52,26 +53,14 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         }
 
         // Keep a copy in the app's private History (app Documents, not Photos).
-        let targetCode = LanguageDetector.baseCode(settings.targetLanguageCode).uppercased()
-        let changedText = zip(output.boxes, output.translations)
-            .filter { $0.0.text != $0.1 }
-            .map { $0.0.text }
-            .joined(separator: " ")
-        let detectedSource = LanguageDetector.detect(changedText, allowed: BoxTranslator.relevantLanguageCodes(for: settings))
-            .map { LanguageDetector.baseCode($0).uppercased() }
-        let languagePair = detectedSource.map { "\($0)→\(targetCode)" }
-        if AppSettings.savesHistory { await MainActor.run {
-            try? TranslationHistory.shared.add(
-                outputImage: output.image,
-                sourceImage: image,
-                targetLanguage: settings.targetLanguage,
-                recognizedCount: output.boxes.count,
-                sourceApp: sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
-                languagePair: languagePair,
-                translatedText: Transcript.make(rects: output.boxes.map(\.rect), texts: output.translations),
-                originalText: Transcript.make(rects: output.boxes.map(\.rect), texts: output.boxes.map(\.text))
+        if AppSettings.savesHistory {
+            await TranslationHistory.shared.save(
+                output,
+                original: image,
+                settings: settings,
+                sourceApp: sourceApp?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
             )
-        } }
+        }
 
         // Translation first, so Quick Look opens on it; swipe for the original.
         // Quick Look shows the file names as titles.

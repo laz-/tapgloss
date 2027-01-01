@@ -117,6 +117,7 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
     case missingImage
     case unreadableImage
     case noTextFound
+    case nothingToTranslate
     case renderingFailed
     case appleLanguageUnavailable(String)
     case timedOut(Double)
@@ -130,6 +131,8 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
             "The screenshot could not be decoded."
         case .noTextFound:
             "No readable text was found in the screenshot."
+        case .nothingToTranslate:
+            "Nothing to translate here. If that's wrong, check that the language is on under Translate from in TapGloss settings."
         case .renderingFailed:
             "The translated image could not be drawn."
         case .appleLanguageUnavailable(let message):
