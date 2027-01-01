@@ -60,3 +60,23 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_HOST: $(BUILT_PRODUCTS_DIR)/OnscreenTranslator.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/OnscreenTranslator
         BUNDLE_LOADER: $(TEST_HOST)
+  ShortcutsUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITests
+    dependencies:
+      - target: OnscreenTranslator
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.onscreentranslator.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OnscreenTranslator
+schemes:
+  UI:
+    build:
+      targets:
+        OnscreenTranslator: all
+        ShortcutsUITests: [test]
+    test:
+      targets: [ShortcutsUITests]
