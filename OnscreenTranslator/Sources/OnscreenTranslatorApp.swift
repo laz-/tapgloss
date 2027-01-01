@@ -28,11 +28,16 @@ struct OnscreenTranslatorApp: App {
             .onChange(of: scenePhase, initial: true) { _, phase in
                 if phase == .active {
                     ShareBox.collect(into: history, settings: settings)
+                    Task { await LanguageDownloads.shared.addFinished(to: settings) }
                 }
                 ShareBox.publishSettings()
             }
             .task { ShortcutSetup.recordEarlierRun(from: history.records) }
-            .task { await LanguageCatalog.shared.load() }
+            .task {
+                await LanguageCatalog.shared.load()
+                await settings.chooseVariants(among: LanguageCatalog.shared.targets)
+                ShareBox.publishSettings()
+            }
             .environmentObject(settings)
             .environmentObject(history)
             .mountAppleTranslationHost()

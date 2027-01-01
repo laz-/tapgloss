@@ -8,10 +8,11 @@ struct TranslateView: View {
 
     /// A picture in a language that isn't turned on.
     private struct Offer {
-        let code: String
+        /// An `AppleLanguage.id`.
+        let id: String
         let image: UIImage
 
-        var name: String { SupportedLanguage.promptName(forCode: code) }
+        var name: String { AppleLanguage.name(for: id) }
     }
 
     private struct Translation {
@@ -58,8 +59,9 @@ struct TranslateView: View {
                     set: { if !$0 { offer = nil } }
                 ), presenting: offer) { offer in
                     Button("Turn On \(offer.name)") {
-                        settings.turnOn(offer.code)
-                        Task { await downloadAndRetry(offer) }
+                        stage = .recognizing
+                        source = offer.image
+                        Task { await turnOn(offer) }
                     }
                     Button("Don't Ask Again") {
                         settings.offersLanguages = false
@@ -257,16 +259,19 @@ struct TranslateView: View {
         Task { await translate(image) }
     }
 
-    /// If the download doesn't happen, translating says what's missing.
-    private func downloadAndRetry(_ offer: Offer) async {
-        let target = settings.targetLanguageCode
-        source = offer.image
-        stage = .recognizing
-        if await !AppleTranslationService.isInstalled(source: offer.code, target: target) {
-            stage = .downloading
-            try? await AppleTranslationService().download(source: offer.code, target: target)
+    /// Downloads the language first if it's missing.
+    private func turnOn(_ offer: Offer) async {
+        stage = .downloading
+        switch await LanguageDownloads.shared.add(offer.id, to: settings) {
+        case .installed:
+            return retry(offer.image)
+        case .downloading, .closed:
+            errorMessage = "\(offer.name) isn't downloaded yet. If you started the download, try again when it's done."
+        case .failed(let message):
+            errorMessage = message
         }
-        retry(offer.image)
+        failedImage = offer.image
+        stage = nil
     }
 
     private func translate(_ image: UIImage) async {
@@ -286,7 +291,7 @@ struct TranslateView: View {
                 history.save(output, original: image, settings: snapshot)
             }
         } catch TranslationError.languageOff(let code) {
-            offer = Offer(code: code, image: image)
+            offer = Offer(id: await AppleLanguage.bestSource(for: code, target: snapshot.target), image: image)
         } catch {
             failedImage = image
             errorMessage = error.localizedDescription

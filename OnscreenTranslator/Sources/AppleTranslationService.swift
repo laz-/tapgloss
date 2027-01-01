@@ -25,6 +25,7 @@ struct AppleTranslationService {
         _ texts: [String],
         targetLanguageCode: String,
         allowedSourceLanguages: [String] = [],
+        variants: (String) -> [String] = { [$0] },
         deadline: Date? = nil
     ) async throws -> [String] {
         let targetBase = LanguageDetector.baseCode(targetLanguageCode)
@@ -56,8 +57,15 @@ struct AppleTranslationService {
         var unsupportedLanguages: [String] = []
         var directFailures: [String] = []
 
-        for (sourceCode, indices) in groups {
-            let status = await engine.status(from: sourceCode, to: targetLanguageCode)
+        for (code, indices) in groups {
+            // A text shows that it's English, but not whether it's US or UK.
+            let choices = variants(code)
+            var sourceCode = choices.first ?? code
+            var status = await engine.status(from: sourceCode, to: targetLanguageCode)
+            for other in choices.dropFirst() where status != .installed {
+                let otherStatus = await engine.status(from: other, to: targetLanguageCode)
+                if otherStatus == .installed { (sourceCode, status) = (other, otherStatus) }
+            }
             switch status {
             case .unsupported:
                 unsupportedLanguages.append(sourceCode)
@@ -127,8 +135,8 @@ struct AppleTranslationService {
         }
 
         if !translatedAtLeastOne {
-            let names = unsupportedLanguages.map(SupportedLanguage.promptName).sorted().joined(separator: ", ")
-            let target = SupportedLanguage.promptName(forCode: targetLanguageCode)
+            let names = unsupportedLanguages.map(AppleLanguage.name).sorted().joined(separator: ", ")
+            let target = AppleLanguage.name(for: targetLanguageCode)
             throw TranslationError.appleLanguageUnavailable(
                 (["Couldn't translate \(names.isEmpty ? "this screen" : names) to \(target)."] + Set(directFailures).sorted())
                     .joined(separator: " ")

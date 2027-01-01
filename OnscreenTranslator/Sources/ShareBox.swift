@@ -31,7 +31,7 @@ enum ShareBox {
         savesHistory: Bool = AppSettings.savesHistory
     ) {
         guard let shared else { return }
-        for key in [Keys.targetLanguageCode, Keys.ocrLanguages, Keys.understoodLanguages] {
+        for key in [Keys.targetLanguageCode, Keys.sourceLanguages, Keys.ocrLanguages, Keys.understoodLanguages] {
             shared.set(own.string(forKey: key), forKey: key)
         }
         shared.set(AppSettings.fromDefaults(own).offersLanguages, forKey: Keys.offersLanguages)
@@ -74,8 +74,8 @@ enum ShareBox {
         let codes = defaults.stringArray(forKey: turnedOnKey) ?? []
         if !codes.contains(code) { defaults.set(codes + [code], forKey: turnedOnKey) }
         // So that sharing again before that doesn't ask again.
-        let on = defaults.string(forKey: Keys.ocrLanguages) ?? ""
-        defaults.set(on.isEmpty ? code : "\(on),\(code)", forKey: Keys.ocrLanguages)
+        let on = AppSettings.fromDefaults(defaults).sources
+        if !on.contains(code) { defaults.set((on + [code]).joined(separator: ","), forKey: Keys.sourceLanguages) }
     }
 
     /// The record is written last, so the app never finds one without pictures.

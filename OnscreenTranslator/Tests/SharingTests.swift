@@ -63,9 +63,10 @@ final class SharingTests: XCTestCase {
         )
         await batch.run()
         XCTAssertEqual(batch.results.count, 1)
-        XCTAssertEqual(batch.pictures[1].state, .languageOff("es"))
+        guard case .languageOff(let id) = batch.pictures[1].state else { return XCTFail("nothing was offered") }
+        XCTAssertEqual(AppleLanguage.code(for: id), "es")
         let asked = engine.requests.count
-        batch.turnOn("es")
+        batch.turnOn(id)
         await batch.run()
         XCTAssertEqual(batch.results.count, 3)
         XCTAssertEqual(engine.requests.count, asked + 2)
@@ -122,10 +123,10 @@ final class SharingTests: XCTestCase {
         XCTAssertTrue(shared.bool(forKey: Keys.saveHistory))
 
         let store = SettingsStore.shared
-        let before = store.sourceLanguageCodes
-        defer { store.sourceLanguageCodes = before }
-        store.sourceLanguageCodes = ["ko"]
+        let before = store.sources
+        defer { store.sources = before }
+        store.sources = ["ko"]
         ShareBox.collect(into: TranslationHistory(), settings: store, from: nil, defaults: shared)
-        XCTAssertEqual(store.sourceLanguageCodes, ["ko", "es"])
+        XCTAssertEqual(store.sources, ["ko", "es"])
     }
 }

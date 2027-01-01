@@ -32,13 +32,19 @@ private struct SettingsView: View {
     @EnvironmentObject private var settings: SettingsStore
     @ObservedObject private var catalog = LanguageCatalog.shared
     @AppStorage(Keys.shortcutHasRun) private var shortcutHasRun = false
-    @StateObject private var downloads = LanguageDownloads()
+    @ObservedObject private var downloads = LanguageDownloads.shared
     @State private var editMode = EditMode.inactive
+
+    /// Without variants, because a text doesn't show which one it is.
+    private var plainLanguages: [AppleLanguage] {
+        let codes = Set(catalog.targets.map(\.code)).subtracting([AppleLanguage.code(for: settings.target)])
+        return SupportedLanguage.all.filter { codes.contains($0.code) }.map { AppleLanguage(id: $0.code) }
+    }
 
     private func summary(_ codes: [String]) -> String {
         switch codes.count {
         case 0: "None"
-        case 1...2: codes.map(SupportedLanguage.promptName).joined(separator: ", ")
+        case 1...2: codes.map(AppleLanguage.name).joined(separator: ", ")
         default: "\(codes.count) selected"
         }
     }
@@ -53,9 +59,9 @@ private struct SettingsView: View {
                 }
 
                 Section {
-                    SourceDownloadRows(downloads: downloads, canRemove: true)
+                    SourceDownloadRows(canRemove: true)
                     NavigationLink {
-                        AddLanguagePage(onAdd: downloads.downloadWhenMissing)
+                        AddLanguagePage()
                     } label: {
                         Text("Add Language")
                             .foregroundStyle(.tint)
@@ -73,22 +79,28 @@ private struct SettingsView: View {
                         }
                     }
                 } footer: {
-                    Text(settings.snapshot().sourceLanguages.isEmpty
-                        ? "Add the languages you see on your screen. Without any, TapGloss has to guess."
-                        : "Languages you see on your screen. Each needs a download from Apple once.")
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(settings.snapshot().sources.isEmpty
+                            ? "Add the languages you see on your screen. Without any, TapGloss has to guess."
+                            : "Languages you see on your screen. Each needs a download from Apple once.")
+                        if settings.snapshot().sources.contains(where: { downloads.status(of: $0) == .missing })
+                            || !downloads.recentlyAwaited.isEmpty {
+                            DownloadHint()
+                        }
+                    }
                 }
 
                 Section {
-                    Toggle("Offer languages that aren't listed", isOn: $settings.offersLanguages)
+                    Toggle("Prompt for new language when detected", isOn: $settings.offersLanguages)
                 } footer: {
-                    Text("When a screen is in another language, TapGloss asks if you want to add it.")
+                    Text("When a screen is in a language that isn't listed, TapGloss asks if you want to add it.")
                 }
 
                 Section {
                     NavigationLink {
                         List {
                             LanguageCheckRows(
-                                languages: catalog.targets.filter { $0.code != settings.targetLanguageCode },
+                                languages: plainLanguages,
                                 selection: $settings.understoodLanguageCodes
                             )
                         }
@@ -96,7 +108,7 @@ private struct SettingsView: View {
                         .navigationBarTitleDisplayMode(.inline)
                     } label: {
                         LabeledContent("Never translate", value: summary(settings.understoodLanguageCodes.filter {
-                            $0 != settings.targetLanguageCode
+                            $0 != AppleLanguage.code(for: settings.target)
                         }))
                     }
                 } footer: {
@@ -139,7 +151,7 @@ private struct SettingsView: View {
             .onChange(of: settings.snapshot().sourceLanguages.isEmpty) { _, isEmpty in
                 if isEmpty { editMode = .inactive }
             }
-            .watchesDownloads(downloads)
+            .watchesDownloads()
             .navigationTitle("Settings")
         }
     }

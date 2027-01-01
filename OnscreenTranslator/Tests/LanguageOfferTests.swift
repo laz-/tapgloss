@@ -58,9 +58,9 @@ final class LanguageOfferTests: XCTestCase {
     @MainActor
     func testAnswersAreRemembered() {
         let store = SettingsStore.shared
-        let on = store.sourceLanguageCodes
+        let on = store.sources
         defer {
-            store.sourceLanguageCodes = on
+            store.sources = on
             store.offersLanguages = true
         }
         store.turnOn("th")

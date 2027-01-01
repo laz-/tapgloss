@@ -136,7 +136,7 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
         case .nothingToTranslate:
             "Nothing to translate here. If that's wrong, check that the language is on under Translate from in TapGloss settings."
         case .languageOff(let code):
-            "This looks like \(SupportedLanguage.promptName(forCode: code)). Turn it on under Translate from in TapGloss settings."
+            "This looks like \(AppleLanguage.name(for: code)). Turn it on under Translate from in TapGloss settings."
         case .renderingFailed:
             "The translated image could not be drawn."
         case .appleLanguageUnavailable(let message):

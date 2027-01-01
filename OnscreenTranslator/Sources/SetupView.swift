@@ -116,17 +116,18 @@ private struct LanguagesStep: View {
 }
 
 private struct DownloadsStep: View {
-    @StateObject private var downloads = LanguageDownloads()
-
     var body: some View {
         List {
             Section {
-                SourceDownloadRows(downloads: downloads)
+                SourceDownloadRows()
             } footer: {
-                Text("Your screen is read and translated on this iPhone. Apple's language downloads make that work, even offline. You can also do this later in Settings.")
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Your screen is read and translated on this iPhone. Apple's language downloads make that work, even offline. You can also do this later in Settings.")
+                    DownloadHint()
+                }
             }
         }
-        .watchesDownloads(downloads)
+        .watchesDownloads()
         .navigationTitle("Download languages")
     }
 }
@@ -175,9 +176,9 @@ struct TargetLanguagePicker: View {
     @ObservedObject private var catalog = LanguageCatalog.shared
 
     var body: some View {
-        Picker("Language", selection: $settings.targetLanguageCode) {
+        Picker("Language", selection: $settings.target) {
             ForEach(catalog.targets) { language in
-                Text(language.displayName).tag(language.code)
+                Text(language.name).tag(language.id)
             }
         }
     }
@@ -189,28 +190,28 @@ struct SourceLanguageRows: View {
 
     var body: some View {
         LanguageCheckRows(
-            languages: catalog.sources.filter { $0.code != settings.targetLanguageCode },
-            selection: $settings.sourceLanguageCodes
+            languages: catalog.sources.filter { $0.code != AppleLanguage.code(for: settings.target) },
+            selection: $settings.sources
         )
     }
 }
 
 struct LanguageCheckRows: View {
-    let languages: [SupportedLanguage]
+    let languages: [AppleLanguage]
     @Binding var selection: [String]
 
     var body: some View {
         ForEach(languages) { language in
-            let isSelected = selection.contains(language.code)
+            let isSelected = selection.contains(language.id)
             Button {
                 if isSelected {
-                    selection.removeAll { $0 == language.code }
+                    selection.removeAll { $0 == language.id }
                 } else {
-                    selection.append(language.code)
+                    selection.append(language.id)
                 }
             } label: {
                 HStack {
-                    Text(language.displayName)
+                    Text(language.name)
                         .foregroundStyle(Color.primary)
                     Spacer()
                     if isSelected {

@@ -57,7 +57,7 @@ enum ScreenshotTranslator {
         // iOS reads most languages even when they weren't asked for, so the text
         // itself shows when a language is missing.
         if let language = LanguageFinder.languageToOffer(in: boxes.map(\.text), settings: settings),
-           await engine.status(from: language.code, to: settings.targetLanguageCode) != .unsupported {
+           await engine.status(from: language.code, to: settings.target) != .unsupported {
             throw TranslationError.languageOff(language.code)
         }
         guard !boxes.isEmpty else {
@@ -125,8 +125,9 @@ enum BoxTranslator {
         let subset = toTranslate.map { texts[$0] }
         let translated = try await AppleTranslationService(engine: engine).translate(
             subset,
-            targetLanguageCode: settings.targetLanguageCode,
+            targetLanguageCode: settings.target,
             allowedSourceLanguages: allowedDetectionLanguages,
+            variants: settings.variants,
             deadline: deadline
         )
 

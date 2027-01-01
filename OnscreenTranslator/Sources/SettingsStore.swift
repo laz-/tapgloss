@@ -5,16 +5,14 @@ final class SettingsStore: ObservableObject {
     /// Shared with the Shortcut, which can turn a language on while the app is open.
     static let shared = SettingsStore()
 
-    @Published var targetLanguageCode: String {
-        didSet { UserDefaults.standard.set(targetLanguageCode, forKey: Keys.targetLanguageCode) }
+    /// An `AppleLanguage.id`, like those in `sources`.
+    @Published var target: String {
+        didSet { UserDefaults.standard.set(target, forKey: Keys.targetLanguageCode) }
     }
 
-    /// Codes of the languages the user wants translated.
-    @Published var sourceLanguageCodes: [String] {
-        didSet {
-            let ocrCodes = sourceLanguageCodes.compactMap { SupportedLanguage.match($0)?.ocrCode }
-            UserDefaults.standard.set(ocrCodes.joined(separator: ","), forKey: Keys.ocrLanguages)
-        }
+    /// The languages the user wants translated, in the order they were added.
+    @Published var sources: [String] {
+        didSet { UserDefaults.standard.set(sources.joined(separator: ","), forKey: Keys.sourceLanguages) }
     }
 
     /// Languages to leave alone, besides the target language.
@@ -37,8 +35,44 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(remindsAboutShortcut, forKey: Keys.remindsAboutShortcut) }
     }
 
-    func turnOn(_ code: String) {
-        if !sourceLanguageCodes.contains(code) { sourceLanguageCodes.append(code) }
+    func turnOn(_ id: String) {
+        if !sources.contains(id) { sources.append(id) }
+    }
+
+    /// Settings from before variants had plain codes, such as "en". They turn
+    /// into the variant that's already downloaded.
+    func chooseVariants(among languages: [AppleLanguage]) async {
+        let known = Set(languages.map(\.id))
+        let old = sources.filter { !known.contains($0) }
+        guard !known.contains(target) || !old.isEmpty else { return }
+        let targetCode = AppleLanguage.code(for: target)
+        let targets = known.contains(target) ? [target] : languages.filter { $0.code == targetCode }.map(\.id)
+        let codes = Set(sources.map(AppleLanguage.code))
+        var readyTargets = Set<String>(), readySources = Set<String>()
+        // iOS can call an installed language missing while its service starts.
+        for attempt in 0..<4 {
+            if attempt > 0 { try? await Task.sleep(for: .seconds(0.7)) }
+            for source in languages where codes.contains(source.code) && source.code != targetCode {
+                for target in targets {
+                    guard await AppleTranslationService.isInstalled(source: source.id, target: target) else { continue }
+                    readyTargets.insert(target)
+                    readySources.insert(source.id)
+                }
+            }
+            if !readyTargets.isEmpty { break }
+        }
+        if !known.contains(target),
+           let best = AppleLanguage.best(for: targetCode, among: languages, downloaded: readyTargets) {
+            target = best.id
+        }
+        var chosen: [String] = []
+        for source in sources {
+            let id = known.contains(source) ? source : AppleLanguage.best(
+                for: AppleLanguage.code(for: source), among: languages, downloaded: readySources
+            )?.id ?? source
+            if !chosen.contains(id) { chosen.append(id) }
+        }
+        if chosen != sources { sources = chosen }
     }
 
     @Published var saveHistory: Bool {
@@ -51,8 +85,8 @@ final class SettingsStore: ObservableObject {
 
     init() {
         let settings = AppSettings.fromDefaults()
-        targetLanguageCode = settings.targetLanguageCode
-        sourceLanguageCodes = settings.sourceLanguages
+        target = settings.target
+        sources = settings.sources
         understoodLanguageCodes = settings.understoodLanguages.filter { $0 != settings.targetLanguageCode }
         offersLanguages = settings.offersLanguages
         remindsAboutShortcut = UserDefaults.standard.object(forKey: Keys.remindsAboutShortcut) as? Bool ?? true
@@ -62,8 +96,8 @@ final class SettingsStore: ObservableObject {
 
     func snapshot() -> AppSettings {
         AppSettings(
-            targetLanguageCode: targetLanguageCode,
-            sourceLanguages: sourceLanguageCodes,
+            targetLanguageCode: target,
+            sourceLanguages: sources,
             understoodLanguages: understoodLanguageCodes,
             offersLanguages: offersLanguages
         )
@@ -71,6 +105,10 @@ final class SettingsStore: ObservableObject {
 }
 
 struct AppSettings: Sendable {
+    /// `AppleLanguage` ids, for asking Apple and for showing. The codes below
+    /// are for telling languages apart.
+    let target: String
+    let sources: [String]
     let targetLanguageCode: String
     /// Languages to translate from. Empty means "work it out from the screen".
     let sourceLanguages: [String]
@@ -79,7 +117,7 @@ struct AppSettings: Sendable {
     /// Whether to offer the language of a screen when it's off.
     let offersLanguages: Bool
 
-    var targetLanguage: String { SupportedLanguage.promptName(forCode: targetLanguageCode) }
+    var targetLanguage: String { AppleLanguage.name(for: target) }
 
     /// Languages Vision should look for, most important first.
     var ocrLanguages: [String] {
@@ -95,14 +133,24 @@ struct AppSettings: Sendable {
         offersLanguages: Bool = true
     ) {
         self.offersLanguages = offersLanguages
-        self.targetLanguageCode = targetLanguageCode
-        self.sourceLanguages = sourceLanguages.filter { $0 != targetLanguageCode }
-        self.understoodLanguages = [targetLanguageCode] + understoodLanguages.filter { $0 != targetLanguageCode }
+        let targetCode = AppleLanguage.code(for: targetLanguageCode)
+        target = targetLanguageCode
+        sources = sourceLanguages.filter { AppleLanguage.code(for: $0) != targetCode }
+        var seen = Set<String>()
+        self.sourceLanguages = sources.map(AppleLanguage.code).filter { seen.insert($0).inserted }
+        self.targetLanguageCode = targetCode
+        self.understoodLanguages = [targetCode] + understoodLanguages.filter { $0 != targetCode }
+    }
+
+    /// What to ask Apple for when a text is in this language.
+    func variants(of code: String) -> [String] {
+        let chosen = sources.filter { AppleLanguage.code(for: $0) == code }
+        return chosen.isEmpty ? [code] : chosen
     }
 
     func withTarget(_ code: String) -> AppSettings {
         AppSettings(
-            targetLanguageCode: code, sourceLanguages: sourceLanguages,
+            targetLanguageCode: code, sourceLanguages: sources,
             understoodLanguages: understoodLanguages, offersLanguages: offersLanguages
         )
     }
@@ -116,7 +164,8 @@ struct AppSettings: Sendable {
         return AppSettings(
             targetLanguageCode: defaults.string(forKey: Keys.targetLanguageCode)
                 ?? SupportedLanguage.deviceDefault.code,
-            sourceLanguages: codes(Keys.ocrLanguages),
+            sourceLanguages: defaults.string(forKey: Keys.sourceLanguages)?
+                .split(separator: ",").map(String.init) ?? codes(Keys.ocrLanguages),
             understoodLanguages: codes(Keys.understoodLanguages),
             // "Don't Ask Again" used to be kept for each language, out of sight.
             offersLanguages: defaults.object(forKey: Keys.offersLanguages) as? Bool
@@ -134,8 +183,11 @@ struct AppSettings: Sendable {
 
 enum Keys {
     static let targetLanguageCode = "targetLanguageCode"
+    static let sourceLanguages = "sourceLanguages"
+    /// Only read, for languages chosen before they had variants.
     static let ocrLanguages = "ocrLanguages"
     static let understoodLanguages = "understoodLanguages"
+    static let awaitedLanguages = "awaitedLanguages"
     static let offersLanguages = "offersLanguages"
     static let remindsAboutShortcut = "remindsAboutShortcut"
     /// Only read, for answers given before `offersLanguages` existed.

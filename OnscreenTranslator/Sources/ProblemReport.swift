@@ -25,8 +25,8 @@ struct ProblemReport: Identifiable {
     ) -> String {
         var lines = ["TapGloss: \(version)", "iOS: \(system)", "Model: \(model)"]
         if let languagePair { lines.append("Languages: \(languagePair)") }
-        lines.append("Translate into: \(settings.targetLanguageCode)")
-        lines.append("Translate from: \(Self.list(settings.sourceLanguages))")
+        lines.append("Translate into: \(settings.target)")
+        lines.append("Translate from: \(Self.list(settings.sources))")
         lines.append("Never translate: \(Self.list(settings.understoodLanguages))")
         if let translatedOn {
             lines.append("Translated on: \(translatedOn.formatted(.iso8601.year().month().day()))")

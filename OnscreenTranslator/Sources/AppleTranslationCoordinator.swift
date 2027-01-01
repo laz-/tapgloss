@@ -14,7 +14,7 @@ import Translation
 /// Usage:
 /// 1. The app attaches `mountAppleTranslationHost()` to its root view.
 /// 2. `AppleTranslationService.translateBatch(configuration:requests:prepare:)`
-///    sets the coordinator's pending job. SwiftUI invalidates the modifier,
+///    sets the coordinator's pending job. SwiftUI makes a new host view,
 ///    `.translationTask` fires, the task closure runs `prepareTranslation()`
 ///    (if requested) and `session.translations(from:)`, then resumes the
 ///    continuation with the responses (or any error).
@@ -26,7 +26,10 @@ final class AppleTranslationCoordinator: ObservableObject {
     /// has no host and only uses languages that are already downloaded.
     var isHostVisible: () -> Bool = { false }
 
-    @Published fileprivate var configuration: TranslationSession.Configuration?
+    /// Each job gets a host view of its own. In one that stays, SwiftUI ignores
+    /// a configuration equal to an earlier one, even with nil in between, so
+    /// asking for the same download again would wait forever.
+    @Published fileprivate var host: (id: UUID, configuration: TranslationSession.Configuration)?
 
     fileprivate struct PendingJob {
         let id: UUID
@@ -52,13 +55,7 @@ final class AppleTranslationCoordinator: ObservableObject {
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { cont in
                 pending = PendingJob(id: id, requests: requests, prepare: prepare, continuation: cont)
-                // Force a value change so SwiftUI re-fires `.translationTask` even
-                // when the new configuration is value-equal to the last one.
-                self.configuration = nil
-                DispatchQueue.main.async { [weak self] in
-                    guard self?.pending?.id == id else { return }
-                    self?.configuration = configuration
-                }
+                host = (id, configuration)
             }
         } onCancel: {
             Task { @MainActor in self.cancelPendingJob(id: id) }
@@ -68,12 +65,12 @@ final class AppleTranslationCoordinator: ObservableObject {
     private func cancelPendingJob(id: UUID) {
         guard let job = pending, job.id == id else { return }
         pending = nil
-        configuration = nil
+        host = nil
         job.continuation.resume(throwing: CancellationError())
     }
 
-    fileprivate func runPendingJob(with session: TranslationSession) async {
-        guard let job = pending else { return }
+    fileprivate func runPendingJob(_ id: UUID?, with session: TranslationSession) async {
+        guard let job = pending, job.id == id else { return }
         pending = nil
         do {
             if job.prepare {
@@ -85,9 +82,8 @@ final class AppleTranslationCoordinator: ObservableObject {
         } catch {
             job.continuation.resume(throwing: error)
         }
-        // Drop the configuration so the next job's `requestSession` toggle
-        // produces a clear identity change.
-        configuration = nil
+        // Another job may have started meanwhile.
+        if host?.id == id { host = nil }
     }
 }
 
@@ -100,9 +96,10 @@ struct AppleTranslationHostModifier: ViewModifier {
         content.background(
             Color.clear
                 .frame(width: 0, height: 0)
-                .translationTask(coordinator.configuration) { session in
-                    await coordinator.runPendingJob(with: session)
+                .translationTask(coordinator.host?.configuration) { [id = coordinator.host?.id] session in
+                    await coordinator.runPendingJob(id, with: session)
                 }
+                .id(coordinator.host?.id)
         )
     }
 }

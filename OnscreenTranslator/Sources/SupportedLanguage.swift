@@ -1,5 +1,4 @@
 import Foundation
-import Translation
 import Vision
 
 struct SupportedLanguage: Identifiable, Hashable, Sendable {
@@ -68,6 +67,10 @@ struct SupportedLanguage: Identifiable, Hashable, Sendable {
             let traditional = ["hant", "tw", "hk", "mo"].contains { wanted.contains($0) }
             return all.first { $0.code == (traditional ? "zh-Hant" : "zh-Hans") }
         }
+        // "English (UK)"
+        if let bracket = wanted.firstIndex(of: "("), bracket != wanted.startIndex {
+            return match(String(wanted[..<bracket]))
+        }
         if wanted == "chinese" { return all.first { $0.code == "zh-Hans" } }
         return all.first {
             $0.displayName.lowercased().split(separator: " ").first.map(String.init) == wanted
@@ -83,31 +86,22 @@ struct SupportedLanguage: Identifiable, Hashable, Sendable {
 }
 
 /// Languages this iPhone can actually read and translate, which varies by iOS
-/// version. Falls back to the full list when iOS doesn't answer.
+/// version.
 @MainActor
 final class LanguageCatalog: ObservableObject {
     static let shared = LanguageCatalog()
 
     /// Languages to translate into.
-    @Published private(set) var targets = SupportedLanguage.all
+    @Published private(set) var targets = AppleLanguage.fallback
     /// Languages to translate from: Vision must be able to read them too.
-    @Published private(set) var sources = SupportedLanguage.all
+    @Published private(set) var sources = AppleLanguage.fallback
 
     func load() async {
-        let translatable = Set(
-            await LanguageAvailability().supportedLanguages.compactMap { $0.languageCode?.identifier }
-        )
-        if !translatable.isEmpty {
-            targets = SupportedLanguage.all.filter {
-                translatable.contains(LanguageDetector.baseCode($0.code))
-            }
-        }
+        targets = await AppleLanguage.supported()
         let readable = (try? VNRecognizeTextRequest().supportedRecognitionLanguages()) ?? []
-        guard !readable.isEmpty else {
-            sources = targets
-            return
-        }
         let readableBases = Set(readable.map(LanguageDetector.baseCode))
-        sources = targets.filter { readableBases.contains(LanguageDetector.baseCode($0.code)) }
+        sources = readable.isEmpty ? targets : targets.filter {
+            readableBases.contains(LanguageDetector.baseCode($0.code))
+        }
     }
 }

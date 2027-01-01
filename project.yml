@@ -75,6 +75,7 @@ targets:
         buildPhase: resources
       - path: OnscreenTranslator/Sources
         includes:
+          - AppleLanguage.swift
           - AppleTranslationCoordinator.swift
           - AppleTranslationService.swift
           - ImageScaler.swift

@@ -16,7 +16,7 @@ final class PictureBatch: ObservableObject {
         case waiting
         case working(ProcessingStage)
         case done(Result)
-        /// The picture is in a language (this code) that isn't turned on.
+        /// The picture is in a language (this `AppleLanguage.id`) that isn't on.
         case languageOff(String)
         case failed(String)
     }
@@ -80,8 +80,8 @@ final class PictureBatch: ObservableObject {
     /// Call `run()` afterwards for the pictures that waited for this.
     func turnOn(_ code: String) {
         settings = AppSettings(
-            targetLanguageCode: settings.targetLanguageCode,
-            sourceLanguages: settings.sourceLanguages + [code],
+            targetLanguageCode: settings.target,
+            sourceLanguages: settings.sources + [code],
             understoodLanguages: settings.understoodLanguages,
             offersLanguages: settings.offersLanguages
         )
@@ -92,8 +92,8 @@ final class PictureBatch: ObservableObject {
     /// for the rest of the batch.
     func goWithout(_ code: String) {
         settings = AppSettings(
-            targetLanguageCode: settings.targetLanguageCode,
-            sourceLanguages: settings.sourceLanguages,
+            targetLanguageCode: settings.target,
+            sourceLanguages: settings.sources,
             understoodLanguages: settings.understoodLanguages,
             offersLanguages: false
         )
@@ -132,7 +132,8 @@ final class PictureBatch: ObservableObject {
                 note: output.partialFailureNote
             ))
         } catch TranslationError.languageOff(let code) {
-            pictures[index].state = .languageOff(code)
+            let id = await AppleLanguage.bestSource(for: code, target: settings.target)
+            pictures[index].state = .languageOff(id)
         } catch TranslationError.unreadableImage {
             pictures[index].state = .failed("This picture couldn't be opened.")
         } catch TranslationError.noTextFound {

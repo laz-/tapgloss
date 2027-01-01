@@ -177,7 +177,7 @@ private struct PicturePage: View {
         case .failed(let message):
             card { Text(message) }
         case .languageOff(let code):
-            let name = SupportedLanguage.promptName(forCode: code)
+            let name = AppleLanguage.name(for: code)
             card {
                 Text("This looks like \(name), which is off in TapGloss.")
                 Button("Turn On \(name)") { onTurnOn(code) }

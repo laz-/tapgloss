@@ -47,14 +47,19 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             guard let language = SupportedLanguage.match(override) else {
                 throw TranslationError.requestFailed("\"\(override)\" isn't a language this app can translate into.")
             }
-            settings = settings.withTarget(language.code)
+            // Keeps the chosen variant when only the language is named.
+            if override.contains("-") {
+                settings = settings.withTarget(override)
+            } else if language.code != settings.targetLanguageCode {
+                settings = settings.withTarget(language.code)
+            }
         }
 
         let output: TranslationOutput
         do {
             output = try await Self.translate(image, settings: settings)
         } catch TranslationError.languageOff(let code) {
-            settings = try await askAbout(code).withTarget(settings.targetLanguageCode)
+            settings = try await askAbout(code, target: settings.target).withTarget(settings.target)
             output = try await Self.translate(image, settings: settings)
         }
         guard let data = output.image.pngData() else {
@@ -101,8 +106,9 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
 
     /// Offers to turn a language on, over the app that's being translated.
     /// Cancel ends the run. Returns the settings to go on with.
-    private func askAbout(_ code: String) async throws -> AppSettings {
-        let name = SupportedLanguage.promptName(forCode: code)
+    private func askAbout(_ code: String, target: String) async throws -> AppSettings {
+        let id = await AppleLanguage.bestSource(for: code, target: target)
+        let name = AppleLanguage.name(for: id)
         let turnOn = IntentChoiceOption(title: "Turn On \(name)", style: .default)
         let never = IntentChoiceOption(title: "Don't Ask Again", style: .default)
         let choice = try await requestChoice(
@@ -111,7 +117,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         )
         return await MainActor.run {
             let store = SettingsStore.shared
-            if choice == turnOn { store.turnOn(code) } else { store.offersLanguages = false }
+            if choice == turnOn { store.turnOn(id) } else { store.offersLanguages = false }
             return store.snapshot()
         }
     }
