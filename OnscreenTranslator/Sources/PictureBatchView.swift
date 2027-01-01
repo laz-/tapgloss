@@ -36,7 +36,10 @@ struct PictureBatchView: View {
             VStack(spacing: 8) {
                 TabView(selection: $page) {
                     ForEach(batch.pictures) { picture in
-                        PicturePage(picture: picture) { code in
+                        PicturePage(
+                            picture: picture,
+                            maxPixels: picture.id != page ? 1000 : isFinished ? ImageScaler.defaultMaxLongEdge : 1600
+                        ) { code in
                             batch.turnOn(code)
                             onTurnOn(code)
                             Task { await batch.run() }
@@ -59,6 +62,9 @@ struct PictureBatchView: View {
                 }
             }
             .padding(.bottom, 8)
+            #if SHOWS_BUILD_NUMBER
+            .safeAreaInset(edge: .bottom) { MemoryNote(finished: batch.finishedCount) }
+            #endif
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -102,8 +108,16 @@ struct PictureBatchView: View {
 
 private struct PicturePage: View {
     let picture: PictureBatch.Picture
+    /// Smaller for pages off screen and while others are being translated,
+    /// which needs the memory.
+    let maxPixels: CGFloat
     let onTurnOn: (String) -> Void
     let onGoWithout: (String) -> Void
+
+    private struct Shown: Equatable {
+        let file: URL?
+        let maxPixels: CGFloat
+    }
 
     @State private var showsOriginal = false
     /// Read from disk only while the page is near the screen.
@@ -142,9 +156,11 @@ private struct PicturePage: View {
                     .padding(.horizontal)
             }
         }
-        .task(id: file) {
+        .task(id: Shown(file: file, maxPixels: maxPixels)) {
             guard let file else { return }
-            image = await Task.detached { ImageScaler.open(file) }.value
+            let maxPixels = maxPixels
+            let opened = await Task.detached { ImageScaler.open(file, maxLongEdge: maxPixels) }.value
+            if !Task.isCancelled { image = opened }
         }
         .onDisappear { image = nil }
     }
@@ -192,3 +208,27 @@ private struct PicturePage: View {
             .padding(32)
     }
 }
+
+#if SHOWS_BUILD_NUMBER
+/// For testing on a real iPhone: iOS closes a share screen that uses too much
+/// memory, and the simulator has no such limit.
+private struct MemoryNote: View {
+    let finished: Int
+
+    private var text: String {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+        _ = withUnsafeMutablePointer(to: &info) {
+            $0.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
+            }
+        }
+        return "Test build: memory peak \(info.ledger_phys_footprint_peak >> 20) MB, \(os_proc_available_memory() >> 20) MB left"
+    }
+
+    var body: some View {
+        // `finished` redraws it after every picture.
+        Text(text).id(finished).font(.caption2).foregroundStyle(.secondary)
+    }
+}
+#endif
