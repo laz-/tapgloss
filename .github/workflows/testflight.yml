@@ -1,6 +1,7 @@
 # Signs the app and uploads it to TestFlight. Runs only when started by hand.
 #
-# Repository secrets:
+# Secrets, kept in the "testflight" environment rather than the repository, so
+# a job can only read them after the upload is approved:
 #   APPLE_TEAM_ID    10-character team ID from the Apple developer account
 #   ASC_KEY_ID       App Store Connect API key ID (Admin access)
 #   ASC_ISSUER_ID    issuer ID shown above the list of keys
@@ -18,6 +19,7 @@ jobs:
   upload:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-15
+    environment: testflight
     env:
       # Sideloaded builds keep the ID in project.yml, so they update in place.
       BUNDLE_ID: org.lazur.tapgloss
