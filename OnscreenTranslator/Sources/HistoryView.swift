@@ -88,8 +88,14 @@ private struct HistoryRow: View {
     let record: TranslationRecord
     @State private var thumbnail: UIImage?
 
+    private var lines: [Substring] { record.translatedText?.split(separator: "\n") ?? [] }
+
+    /// Without an app name, the first line of the screen stands in for it.
+    private var title: String { record.sourceApp ?? lines.first.map(String.init) ?? "Picture" }
+
     private var snippet: String? {
-        record.translatedText?.split(separator: "\n").prefix(4).joined(separator: " ")
+        let rest = lines.dropFirst(record.sourceApp == nil ? 1 : 0)
+        return rest.isEmpty ? nil : rest.prefix(4).joined(separator: " ")
     }
 
     var body: some View {
@@ -105,7 +111,7 @@ private struct HistoryRow: View {
             .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
-                Text(record.sourceApp ?? "Picture")
+                Text(title)
                     .font(.headline)
                     .lineLimit(1)
                 if let snippet {
