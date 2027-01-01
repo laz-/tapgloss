@@ -100,7 +100,8 @@ welcome. Remove anything private from screenshots before you post them.
 
 ### Test translations
 
-Apple's translation doesn't work in the simulator, so the tests replay saved translations by Apple from
+Apple's translation doesn't work in the simulator, so the tests replay
+translations that it gave earlier, from
 [SavedTranslations.json](OnscreenTranslator/Tests/SavedTranslations.json). A
 text with no saved translation (`null`) gets one from
 [Argos Translate](https://github.com/argosopentech/argos-translate), an open
@@ -111,7 +112,7 @@ To save Apple's translations, for example after adding a test screen, start
 **Run workflow** on the
 [sync-translations](https://github.com/laz-/tapgloss/actions/workflows/sync-translations.yml)
 page. It translates on GitHub's Mac and commits the result. Or run
-`scripts/sync-translations` on your own Mac with macOS 15 or later.
+`scripts/sync-translations` on your own Mac with macOS 26 or later.
 
 ## Credits and license
 

@@ -7,7 +7,7 @@
 # every text again, which takes seconds once the languages are downloaded.
 #
 # The sync-translations workflow runs this on GitHub's Mac. To run it yourself,
-# you need a Mac with macOS 15 or later and Xcode or its command line tools.
+# you need a Mac with macOS 26 or later and Xcode or its command line tools.
 # macOS asks before it downloads a language. Nothing is uploaded until you say
 # yes at the end.
 set -euo pipefail
@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 file=OnscreenTranslator/Tests/SavedTranslations.json
 
 [ "$(uname)" = Darwin ] || { echo "This needs a Mac: Apple's translation runs nowhere else."; exit 1; }
-[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 15 ] || { echo "This needs macOS 15 or later."; exit 1; }
+[ "$(sw_vers -productVersion | cut -d. -f1)" -ge 26 ] || { echo "This needs macOS 26 or later."; exit 1; }
 xcrun --find swiftc >/dev/null 2>&1 || { echo "Run xcode-select --install first."; exit 1; }
 
 if [ -n "$(git status --porcelain)" ]; then
@@ -35,20 +35,34 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
 <key>CFBundleName</key><string>TapGloss Sync</string>
 <key>CFBundleExecutable</key><string>sync</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>LSMinimumSystemVersion</key><string>15.0</string>
+<key>LSMinimumSystemVersion</key><string>26.0</string>
 </dict></plist>
 PLIST
-xcrun swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macos15.0" \
+xcrun swiftc -parse-as-library -swift-version 5 -target "$(uname -m)-apple-macos26.0" \
   scripts/SyncTranslations.swift -o "$app/Contents/MacOS/sync"
 codesign --force --sign - "$app" 2>/dev/null
-SAVED_TRANSLATIONS="$PWD/$file" "$app/Contents/MacOS/sync"
+
+# Started anew for every language, because a second download prompt in the same
+# app often doesn't show. A download that took too long may be done by the
+# second try.
+failed=0
+while read -r source target; do
+  for try in 1 2; do
+    SAVED_TRANSLATIONS="$PWD/$file" SOURCE_LANGUAGE=$source TARGET_LANGUAGE=$target \
+      "$app/Contents/MacOS/sync" </dev/null && break
+    [ $try = 1 ] || failed=1
+  done
+done < <(python3 -c '
+import json, sys
+for target, sources in json.load(open(sys.argv[1]))["translations"].items():
+    for source in sources: print(source, target)' "$file")
 
 if git diff --quiet -- "$file"; then
   echo "Nothing changed."
-  exit
+  exit $failed
 fi
 git --no-pager diff --stat -- "$file"
-[ -t 0 ] || exit 0
+[ -t 0 ] || exit $failed
 read -r -p "Commit and push these translations? [y/N] " answer
 if [[ $answer == [yY]* ]]; then
   git commit --quiet --message "Save Apple's translations of the test screens" -- "$file"
