@@ -66,43 +66,41 @@ final class ShortcutsTests: XCTestCase {
         sleep(2)
     }
 
-    func run(_ name: String, _ action: String, play: Bool = false) {
+    func testOptionalStep() {
+        own.launchArguments = ["-didCompleteSetup", "YES"]
+        own.launch(); sleep(3)
+        own.buttons.matching(NSPredicate(format: "label CONTAINS 'Set up one-press'")).firstMatch.tap(); sleep(2)
+        shot("1-page", of: own)
         warmUp()
         guard Self.ready else { return }
         newShortcut()
-        add("Take Screenshot")
-        add(action)
-        shot("\(name)-added")
-        add("Quick Look")
-        shot("\(name)-quicklook")
-        guard play else { return }
-        let button = app.buttons.matching(NSPredicate(format: "label IN {'Run', 'Play', 'Run Shortcut'}")).firstMatch
-        if button.exists { button.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.945)).tap() }
-        sleep(6)
-        shot("\(name)-run1")
-        let board = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        for target in [app, board] {
-            for label in ["Allow", "Always Allow", "Allow Once"] where target.buttons[label].exists { target.buttons[label].tap(); sleep(5) }
+        for action in ["Take Screenshot", "Translate Current Screenshot", "Quick Look", "Get Current App"] { add(action) }
+        shot("2-four")
+        // The new action is last, just under Quick Look.
+        let last = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'app'")).allElementsBoundByIndex.last
+        print("@@LAST \(last?.label ?? "none") \(last?.frame ?? .zero)")
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let y = last?.frame.midY ?? 395
+        let from = origin.withOffset(CGVector(dx: 60, dy: y))
+        from.press(forDuration: 1.2, thenDragTo: origin.withOffset(CGVector(dx: 60, dy: 130)), withVelocity: .slow, thenHoldForDuration: 1)
+        sleep(3)
+        shot("3-dragged")
+        let arrow = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'show more' OR label CONTAINS[c] 'expand' OR label CONTAINS[c] 'disclos'")).firstMatch
+        print("@@ARROW \(arrow.exists)")
+        if arrow.exists { arrow.tap() } else {
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.79, dy: 0.335)).tap()
         }
-        shot("\(name)-run2")
-    }
-
-    func testB_Both() { run("Both", "Zebra Both", play: true) }
-    func testFlow() {
-        own.launchArguments = ["-didCompleteSetup", "YES", "-ocrLanguages", "ja-JP,ko-KR"]
-        own.launch(); sleep(3)
-        shot("1-before", of: own)
-        own.buttons.matching(NSPredicate(format: "label CONTAINS 'Set up one-press'")).firstMatch.tap(); sleep(2)
-        shot("2-setup", of: own)
-        own.swipeUp(); sleep(1)
-        shot("3-setup-end", of: own)
-        run("Real", "Translate Current Screenshot", play: true)
-        own.launch(); sleep(3)
-        shot("4-after", of: own)
-        own.buttons["Settings"].firstMatch.tap(); sleep(1); own.swipeUp(); sleep(1)
-        shot("5-settings", of: own)
-        own.buttons["Set up one-press translation"].firstMatch.tap(); sleep(1); own.swipeUp(); sleep(1)
-        shot("6-setup-done", of: own)
+        sleep(2)
+        shot("4-arrow")
+        let fields = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Source App' OR placeholderValue == 'Source App'"))
+        print("@@FIELDS \(fields.count)")
+        if fields.count > 0 { fields.element(boundBy: fields.count - 1).tap() }
+        sleep(3)
+        shot("5-field")
+        let variable = app.buttons.matching(NSPredicate(format: "label CONTAINS 'Current App'")).allElementsBoundByIndex.last
+        if let variable { variable.tap() }
+        sleep(2)
+        shot("6-chosen")
     }
 
     override class func setUp() {
