@@ -44,14 +44,18 @@ final class ShortcutsTests: XCTestCase {
     func warmUp() {
         guard !Self.ready else { return }
         let start = Date()
-        while Date().timeIntervalSince(start) < 720 {
+        // Shortcuts seems to index while it's left alone, so restart it rarely.
+        newShortcut()
+        sleep(90)
+        while Date().timeIntervalSince(start) < 1200 {
             newShortcut()
-            search("TapGloss")
-            if app.cells["Translate Current Screenshot"].waitForExistence(timeout: 30) {
-                Self.ready = true
-                print("@@READY after \(Int(Date().timeIntervalSince(start))) s")
-                shot("search-app")
-                return
+            for _ in 0..<5 {
+                search("TapGloss")
+                if app.cells["Translate Current Screenshot"].waitForExistence(timeout: 40) {
+                    Self.ready = true
+                    print("@@READY after \(Int(Date().timeIntervalSince(start))) s")
+                    return
+                }
             }
         }
         shot("never-ready")
