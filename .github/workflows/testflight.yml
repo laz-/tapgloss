@@ -16,6 +16,11 @@ permissions:
 concurrency: testflight
 
 jobs:
+  # Beside the upload, which doesn't wait for it.
+  screenshots:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/screenshots.yml
+
   upload:
     if: github.ref == 'refs/heads/main'
     runs-on: macos-15

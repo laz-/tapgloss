@@ -105,43 +105,6 @@ jobs:
           name: test-images
           path: test-images
 
-      # Only when started with "Run workflow", because the simulator has to
-      # start once more for this and nothing checks the pictures.
-      - name: Screenshot setup and the main screen
-        if: github.event_name == 'workflow_dispatch'
-        continue-on-error: true
-        shell: bash
-        run: |
-          app=build-sim/Build/Products/Debug-iphonesimulator/OnscreenTranslator.app
-          id=com.example.onscreentranslator
-          xcrun simctl boot "iPhone 16" || true
-          xcrun simctl bootstatus "iPhone 16" -b
-          xcrun simctl ui "iPhone 16" appearance dark
-          xcrun simctl install "iPhone 16" "$app"
-          mkdir -p screenshots
-          shot() {
-            name=$1; shift
-            xcrun simctl launch --terminate-running-process "iPhone 16" $id -ocrLanguages ko-KR,es-ES "$@"
-            # Until nothing moves anymore.
-            sleep 3
-            for _ in {1..8}; do
-              xcrun simctl io "iPhone 16" screenshot "screenshots/$name.png"
-              new=$(md5 -q "screenshots/$name.png")
-              [ "$new" = "${old:-}" ] && break
-              old=$new
-              sleep 1
-            done
-          }
-          for step in 0 1 2 3; do shot "setup-$((step + 1))" -didCompleteSetup NO -setupStep $step; done
-          shot main -didCompleteSetup YES -shortcutHasRun NO
-          shot main-shortcut-works -didCompleteSetup YES -shortcutHasRun YES
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always() && github.event_name == 'workflow_dispatch'
-        with:
-          name: screenshots
-          path: screenshots
-
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
@@ -149,6 +112,11 @@ jobs:
           path: |
             test.log
             run-tests.log
+
+  # A build started with "Run workflow" is a release candidate. Pushes skip this.
+  screenshots:
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/screenshots.yml
 
   # Side branches can get one with "Run workflow" on the Actions tab.
   ipa:
