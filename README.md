@@ -15,6 +15,20 @@ device.
 No ads. No subscriptions. No funny business. The code is open source here on
 GitHub.
 
+<table>
+  <tr>
+    <th>Spanish</th><th>English</th><th>Japanese</th><th>English</th>
+  </tr>
+  <tr>
+    <td><img width="190" src="docs/screenshots/trail-original.png" alt="Trail guide in Spanish, open in Quick Look"></td>
+    <td><img width="190" src="docs/screenshots/trail-translated.png" alt="The same trail guide translated into English, with the same layout"></td>
+    <td><img width="190" src="docs/screenshots/menu-original.png" alt="Café menu in Japanese, open in Quick Look"></td>
+    <td><img width="190" src="docs/screenshots/menu-translated.png" alt="The same café menu translated into English, with the same layout"></td>
+  </tr>
+</table>
+
+<sub>Made-up pages, translated on an iPhone. Tap a picture to enlarge it.</sub>
+
 - **Everything stays in place.** Each translation sits where the original text
   was. Swipe to see the original.
 - **Several languages at once.** Pick the ones you run into.
