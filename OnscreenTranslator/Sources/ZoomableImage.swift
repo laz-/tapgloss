@@ -21,7 +21,7 @@ struct ZoomableImage: UIViewRepresentable {
     }
 }
 
-private final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
+final class ZoomScrollView: UIScrollView, UIScrollViewDelegate, UIGestureRecognizerDelegate {
     var onTap: () -> Void = {}
     let imageView = UIImageView()
     private var laidOutSize = CGSize.zero
