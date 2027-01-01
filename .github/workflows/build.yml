@@ -17,6 +17,18 @@ jobs:
           brew install xcodegen
           xcodegen generate
 
+      # A fresh runner can take a while to list its simulators, and xcodebuild
+      # gives up after a minute.
+      - name: Wait for the simulator
+        shell: bash
+        run: |
+          for _ in {1..20}; do
+            xcrun simctl list devices available | grep -q "iPhone 16 (" && exit 0
+            sleep 10
+          done
+          xcrun simctl list
+          xcrun simctl create "iPhone 16" "iPhone 16"
+
       - name: Compile app and tests (simulator)
         shell: bash
         run: |
