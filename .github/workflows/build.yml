@@ -176,6 +176,7 @@ jobs:
         shell: bash
         run: |
           version=$(scripts/app-version)
+          echo "$version" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild build -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -sdk iphoneos -configuration Release -derivedDataPath build-device \
             $version SWIFT_ACTIVE_COMPILATION_CONDITIONS=SHOWS_BUILD_NUMBER \

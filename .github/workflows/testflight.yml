@@ -40,6 +40,7 @@ jobs:
       - name: Archive
         run: |
           version=$(scripts/app-version)
+          echo "$version" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild archive -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'generic/platform=iOS' -archivePath TapGloss.xcarchive \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" $version \

@@ -100,10 +100,9 @@ welcome. Remove anything private from screenshots before you post them.
 
 ### Versions
 
-A version such as `270115 (97)` is the date of the newest change, as YYMMDD in
-UTC, and the number of commits up to it. The iPhone file and TestFlight share
-both, so each pair always means the same code. They come from
-[scripts/app-version](scripts/app-version).
+A version such as `270115 (97)` is a date and a build number, worked out by the
+workflows. [Versions and releases](docs/RELEASING.md) explains both, and how to
+make a TestFlight or App Store release.
 
 ### Test translations
 

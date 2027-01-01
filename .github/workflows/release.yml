@@ -1,0 +1,52 @@
+# Tags the commit of an App Store release and publishes its notes on GitHub.
+# Started by hand once the App Store has the release. See docs/RELEASING.md.
+name: release
+on:
+  workflow_dispatch:
+    inputs:
+      build:
+        description: Build number that the App Store released, such as 97
+        required: true
+      notes:
+        description: What's New text from the App Store
+        required: true
+
+permissions:
+  contents: read
+
+concurrency: release
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # scripts/app-version counts the commits.
+
+      - name: Tag the commit and publish the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BUILD: ${{ inputs.build }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          for commit in $(git rev-list HEAD); do
+            settings=$(scripts/app-version "$commit")
+            [ "${settings##*=}" = "$BUILD" ] && break
+            settings=
+          done
+          if [ -z "$settings" ]; then
+            echo "::error::main has no build $BUILD"
+            exit 1
+          fi
+          version=${settings#MARKETING_VERSION=}
+          version=${version%% *}
+          # Pushed apart from the release, because GitHub can refuse to tag an
+          # older commit from here if the workflows have changed since.
+          git tag --points-at "$commit" | grep -qx "v$version" || git tag "v$version" "$commit"
+          git push origin "refs/tags/v$version"
+          gh release create "v$version" --verify-tag --title "TapGloss $version ($BUILD)" --notes "$NOTES"
