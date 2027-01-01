@@ -34,71 +34,89 @@ final class TranslationPipelineTests: XCTestCase {
         add(attachment)
     }
 
-    /// Everything except Apple's translation, which the simulator lacks: read
-    /// the sample screenshot, draw in made-up translations, and read the result
-    /// back. The reader knows Chinese, so the prices ("480円") must be left alone.
-    func testMadeUpTranslationsReplaceTheSourceText() async throws {
-        let source = try sampleMenu()
-        let boxes = try await OCRService().recognizeText(in: source, languageHints: ["ja-JP", "en-US"])
-        let texts = boxes.map(\.text)
-        add(Self.attachment(texts.joined(separator: "\n---\n"), name: "SampleMenu-recognized.txt"))
+    /// Translations like the ones a phone gives for the sample menu.
+    func testMenuKeepsItsPricesAndLayout() async throws {
+        let result = try await translateSample("SampleMenu", from: "ja", translations: [
+            "本日のメニュー": "Today's menu",
+            "駅前の小さな喫茶店です。ごゆっくりどうぞ。": "It is a small coffee shop in front of the station. Please take your time.",
+            "朝のセット": "Morning set",
+            "午前十一時まで、お飲み物にトーストとゆで卵が付きます。": "Until 11 a.m., drinks come with toast and boiled eggs.",
+            "ブレンドコーヒー": "Blended coffee",
+            "苦みが少なく、飲みやすい味": "Less bitterness, easy to drink taste",
+            "厚切りバタートースト": "Thick-cut butter toast",
+            "はちみつを無料で追加できます": "You can add honey for free",
+            "いちごのケーキ": "Strawberry cake",
+            "数に限りがあります": "The number is limited"
+        ])
 
-        let toTranslate = Set(LanguageDetector.indicesToTranslate(in: texts, understood: ["en", "zh-Hans"]))
-        let skipped = Set(texts.indices).subtracting(toTranslate)
-        XCTAssertTrue(skipped.contains { texts[$0].contains("480") }, "The price should not be translated")
-
-        // "抹茶ラテ" isn't used here because Vision misreads its first character.
-        let madeUp = [
-            (source: "本日のメニュー", translation: "Menu for today"),
-            (source: "ブレンドコーヒー", translation: "House coffee"),
-            (source: "バタートースト", translation: "Thick toast"),
-            (source: "いちごのケーキ", translation: "Berry cake")
-        ]
-        var translations = texts.indices.map { toTranslate.contains($0) ? "Sample" : texts[$0] }
-        var expected: [(text: String, rect: CGRect)] = []
-        for entry in madeUp {
-            let index = try XCTUnwrap(
-                texts.firstIndex { $0.contains(entry.source) },
-                "\(entry.source) was not read from the screenshot"
-            )
-            XCTAssertTrue(toTranslate.contains(index), "\(entry.source) should be translated")
-            translations[index] = entry.translation
-            expected.append((entry.translation, boxes[index].rect))
-        }
-
-        let rendered = try ScreenshotRenderer().render(
-            source: source,
-            boxes: boxes,
-            translations: translations,
-            skippedIndices: skipped
-        )
-        let image = XCTAttachment(image: UIImage(cgImage: rendered))
-        image.name = "SampleMenu-made-up-translations.png"
-        image.lifetime = .keepAlways
-        add(image)
-        XCTAssertEqual(rendered.width, source.width)
-        XCTAssertEqual(rendered.height, source.height)
-
-        let readBack = try await OCRService().recognizeText(in: rendered, languageHints: ["en-US", "ja-JP"])
-        add(Self.attachment(readBack.map(\.text).joined(separator: "\n---\n"), name: "SampleMenu-read-back.txt"))
-        for (text, rect) in expected {
-            XCTAssertTrue(
-                readBack.contains { $0.rect.intersects(rect) && $0.text.localizedCaseInsensitiveContains(text) },
-                "\"\(text)\" is not readable where the original text was"
-            )
-        }
-        for entry in madeUp {
-            XCTAssertFalse(readBack.contains { $0.text.contains(entry.source) }, "\(entry.source) still shows")
-        }
-
-        for index in skipped {
+        for price in ["480", "420", "620"] {
+            let box = try XCTUnwrap(result.boxes.first { $0.text.contains(price) }, "\(price) was not read")
             XCTAssertLessThanOrEqual(
-                try largestDifference(source, rendered, in: boxes[index].rect), 3,
-                "\(texts[index]) was drawn over"
+                try largestDifference(result.source, result.rendered, in: box.rect.insetBy(dx: -12, dy: -12)), 3,
+                "\(box.text) was drawn over"
             )
         }
-        let coffeeIcon = CGRect(x: 70, y: 885, width: 195, height: 190)
-        XCTAssertLessThanOrEqual(try largestDifference(source, rendered, in: coffeeIcon), 3, "The picture changed")
+        try assertUnchanged(result, [
+            "the coffee picture": CGRect(x: 66, y: 879, width: 204, height: 204),
+            "the space under the dark card": CGRect(x: 66, y: 810, width: 1074, height: 66),
+            "the line under the first item": CGRect(x: 66, y: 1122, width: 1074, height: 20)
+        ])
+
+        try await assertStyleKept(result, of: "本日のメニュー", in: "Today's menu", bold: true)
+        try await assertStyleKept(result, of: "朝のセット", in: "Morning set", bold: true)
+        try await assertStyleKept(result, of: "ブレンドコーヒー", in: "Blended coffee", bold: true)
+        try await assertStyleKept(result, of: "はちみつを無料で追加できます", in: "You can add honey for free", bold: false)
+    }
+
+    func testTrailGuideKeepsItsParagraphsAndHeadings() async throws {
+        let intro = "Un paseo tranquilo entre pinos, con bancos para descansar y una vista del valle al final."
+        let bus = "El autobús sale de la plaza cada treinta minutos. El último vuelve a las ocho."
+        let result = try await translateSample("SampleTrail", from: "es", translations: [
+            "El sendero del lago": "The lake trail",
+            intro: "A quiet walk among pine trees, with benches to rest and a view of the valley at the end.",
+            "Distancia": "Distance", "6 kilómetros": "6 kilometers",
+            "Duración": "Duration", "Dos horas": "Two hours",
+            "Dificultad": "Difficulty", "Fácil": "Easy",
+            "Antes de salir": "Before leaving",
+            "Lleva agua y una chaqueta. Por la tarde hace frío, incluso en verano.":
+                "Bring water and a jacket. In the afternoon it's cold, even in summer.",
+            "Cómo llegar": "How to get there",
+            bus: "The bus leaves the square every thirty minutes. The last one comes back at eight."
+        ])
+
+        try assertUnchanged(result, [
+            "the picture": CGRect(x: 66, y: 222, width: 1074, height: 570),
+            "the line under the first row": CGRect(x: 66, y: 1312, width: 1074, height: 12),
+            "the space under the yellow card": CGRect(x: 66, y: 2000, width: 1074, height: 50)
+        ])
+        try await assertStyleKept(result, of: "El sendero del lago", in: "The lake trail", bold: true)
+        try await assertStyleKept(result, of: "Antes de salir", in: "Before leaving", bold: true)
+        try await assertStyleKept(result, of: "Distancia", in: "Distance", bold: false)
+        try await assertStyleKept(result, of: "Fácil", in: "Easy", bold: true, alignedRight: true)
+        try await assertStyleKept(result, of: "6 kilómetros", in: "6 kilometers", bold: true, alignedRight: true)
+    }
+
+    func testUnchangedTextIsNotCoveredUp() throws {
+        let source = try picture(size: CGSize(width: 400, height: 120), lines: [("480円", CGPoint(x: 40, y: 40))])
+        let box = RecognizedTextBox(text: "480円", confidence: 1, rect: CGRect(x: 38, y: 38, width: 110, height: 45))
+        for translation in ["480円", "", " "] {
+            let rendered = try ScreenshotRenderer().render(source: source, boxes: [box], translations: [translation])
+            XCTAssertEqual(try largestDifference(source, rendered, in: CGRect(x: 0, y: 0, width: 400, height: 120)), 0)
+        }
+    }
+
+    func testVeryLongTranslationStaysInItsSpace() throws {
+        let source = try picture(size: CGSize(width: 500, height: 200), lines: [
+            ("短い", CGPoint(x: 40, y: 40)), ("次の行", CGPoint(x: 40, y: 110))
+        ])
+        let boxes = [
+            RecognizedTextBox(text: "短い", confidence: 1, rect: CGRect(x: 38, y: 38, width: 75, height: 45)),
+            RecognizedTextBox(text: "次の行", confidence: 1, rect: CGRect(x: 38, y: 108, width: 110, height: 45))
+        ]
+        let long = Array(repeating: "considerably longer than before", count: 4).joined(separator: " ")
+        let rendered = try ScreenshotRenderer().render(source: source, boxes: boxes, translations: [long, "次の行"])
+        XCTAssertGreaterThan(try largestDifference(source, rendered, in: CGRect(x: 40, y: 40, width: 400, height: 40)), 100)
+        XCTAssertEqual(try largestDifference(source, rendered, in: CGRect(x: 0, y: 110, width: 500, height: 90)), 0)
     }
 
     // MARK: - LanguageDetector unit tests
@@ -144,34 +162,12 @@ final class TranslationPipelineTests: XCTestCase {
         XCTAssertEqual(indices, [3])
     }
 
-    func testRendererIgnoresNonFiniteGlyphRects() throws {
-        let context = try XCTUnwrap(CGContext(
-            data: nil,
-            width: 200,
-            height: 100,
-            bitsPerComponent: 8,
-            bytesPerRow: 0,
-            space: CGColorSpaceCreateDeviceRGB(),
-            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
-        ))
-        context.setFillColor(UIColor.white.cgColor)
-        context.fill(CGRect(x: 0, y: 0, width: 200, height: 100))
-        let image = try XCTUnwrap(context.makeImage())
-        let box = RecognizedTextBox(
-            text: "テスト",
-            confidence: 1,
-            rect: CGRect(x: 20, y: 20, width: 100, height: 30),
-            glyphRects: [
-                CGRect(x: CGFloat.nan, y: 20, width: 10, height: 20),
-                CGRect(x: 20, y: 20, width: 10, height: 20)
-            ]
-        )
-
-        XCTAssertNoThrow(try ScreenshotRenderer().render(
-            source: image,
-            boxes: [box],
-            translations: ["测试"]
-        ))
+    /// On the phone "480円" was blanked out for readers who don't know Japanese
+    /// or Chinese.
+    func testPricesAreLeftAlone() {
+        let prices = ["480円", "１２０円", "3개", "€4.50"]
+        XCTAssertEqual(LanguageDetector.indicesToTranslate(in: prices, understood: ["en"]), [])
+        XCTAssertEqual(LanguageDetector.indicesToTranslate(in: ["コーヒー 480円"], understood: ["en"]), [0])
     }
 
     func testLanguageDetectorDominantScript() {
@@ -271,9 +267,91 @@ final class TranslationPipelineTests: XCTestCase {
         add(diag)
     }
 
-    private func sampleMenu() throws -> CGImage {
-        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "SampleMenu", withExtension: "png"))
-        return try XCTUnwrap(UIImage(data: Data(contentsOf: url))?.cgImage)
+    // MARK: - Samples
+
+    private struct Result {
+        let source: CGImage
+        let rendered: CGImage
+        let boxes: [RecognizedTextBox]
+        let readBack: [RecognizedTextBox]
+    }
+
+    /// The whole path from screenshot to result, with a stand-in for Apple's
+    /// translation. Every key of `translations` must be sent as one piece.
+    private func translateSample(
+        _ name: String, from language: String, translations: [String: String]
+    ) async throws -> Result {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: name, withExtension: "png"))
+        let screenshot = try XCTUnwrap(UIImage(data: Data(contentsOf: url)))
+        let source = try XCTUnwrap(screenshot.cgImage)
+        let engine = PseudoTranslationEngine(.phrases(translations))
+        let output = try await ScreenshotTranslator.translate(
+            screenshot,
+            settings: AppSettings(targetLanguageCode: "en", sourceLanguages: [language], understoodLanguages: []),
+            engine: engine
+        )
+        let boxes = output.boxes, texts = boxes.map(\.text)
+        for text in translations.keys {
+            XCTAssertTrue(engine.requests.contains(text), "\"\(text)\" was not sent. Sent: \(engine.requests)")
+        }
+        let rendered = try XCTUnwrap(output.image.cgImage)
+        let image = XCTAttachment(image: UIImage(cgImage: rendered))
+        image.name = "\(name)-translated.png"
+        image.lifetime = .keepAlways
+        add(image)
+        XCTAssertEqual(rendered.width, source.width)
+        XCTAssertEqual(rendered.height, source.height)
+
+        let readBack = try await OCRService().recognizeText(in: rendered, languageHints: ["en-US"])
+        for (text, translation) in translations where texts.contains(text) {
+            XCTAssertTrue(
+                readBack.contains { $0.text.localizedCaseInsensitiveContains(translation) },
+                "\"\(translation)\" can't be read back as one piece. Read: \(readBack.map(\.text))"
+            )
+        }
+        return Result(source: source, rendered: rendered, boxes: boxes, readBack: readBack)
+    }
+
+    private func assertUnchanged(_ result: Result, _ areas: [String: CGRect]) throws {
+        for (name, rect) in areas {
+            XCTAssertLessThanOrEqual(
+                try largestDifference(result.source, result.rendered, in: rect), 3, "Something was drawn over \(name)"
+            )
+        }
+    }
+
+    /// Size, weight, color and position of a translation match the original's.
+    private func assertStyleKept(
+        _ result: Result, of source: String, in translation: String, bold: Bool, alignedRight: Bool = false
+    ) async throws {
+        let before = try XCTUnwrap(result.boxes.first { $0.text == source }?.lines.first, source)
+        let after = try XCTUnwrap(result.readBack.first { $0.text.contains(translation) }?.lines.first, translation)
+        XCTAssertEqual(before.isBold, bold, source)
+        XCTAssertEqual(after.isBold, bold, translation)
+        XCTAssertEqual(after.fontSize / before.fontSize, 1, accuracy: 0.12, translation)
+        XCTAssertLessThanOrEqual(after.foreground.distance(to: before.foreground), 12, translation)
+        XCTAssertEqual(after.baseline, before.baseline, accuracy: before.fontSize * 0.15, translation)
+        if alignedRight {
+            XCTAssertEqual(after.ink.maxX, before.ink.maxX, accuracy: 6, translation)
+        } else {
+            XCTAssertEqual(after.ink.minX, before.ink.minX, accuracy: 9, translation)
+        }
+    }
+
+    /// Black system text on white.
+    private func picture(size: CGSize, lines: [(text: String, origin: CGPoint)]) throws -> CGImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        format.preferredRange = .standard
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            for line in lines {
+                (line.text as NSString).draw(at: line.origin, withAttributes: [.font: UIFont.systemFont(ofSize: 34)])
+            }
+        }
+        return try XCTUnwrap(image.cgImage)
     }
 
     private static func attachment(_ text: String, name: String) -> XCTAttachment {

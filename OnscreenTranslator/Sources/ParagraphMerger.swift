@@ -1,0 +1,122 @@
+import CoreGraphics
+import Foundation
+
+/// Puts the lines of a wrapped paragraph back together, so they are translated
+/// as one piece. Separate items, such as headings and menu rows, stay apart.
+enum ParagraphMerger {
+    static func merge(_ lines: [TextLine], confidences: [Float]) -> [RecognizedTextBox] {
+        let order = lines.indices.sorted { lines[$0].ink.minY < lines[$1].ink.minY }
+        var groups: [(lines: [TextLine], confidence: Float)] = []
+        for index in order {
+            let line = lines[index]
+            // The nearest group above in the same column. Others may sit
+            // between them in reading order on a page with several columns.
+            let above = groups.lastIndex { group in
+                let rect = group.lines.map(\.ink).reduce(CGRect.null) { $0.union($1) }
+                let overlap = min(rect.maxX, line.ink.maxX) - max(rect.minX, line.ink.minX)
+                return overlap >= min(rect.width, line.ink.width) * 0.5
+            }
+            if let above, continues(groups[above].lines, with: line) {
+                groups[above].lines.append(line)
+                groups[above].confidence = min(groups[above].confidence, confidences[index])
+            } else {
+                groups.append(([line], confidences[index]))
+            }
+        }
+        return groups.map { RecognizedTextBox(lines: $0.lines, confidence: $0.confidence) }
+    }
+
+    static func continues(_ paragraph: [TextLine], with next: TextLine) -> Bool {
+        guard let last = paragraph.last, looksAlike(last, next) else { return false }
+        let size = (last.fontSize + next.fontSize) / 2
+
+        // Spacing. Rows of a list are further apart than lines of a paragraph.
+        if last.rows == 1, next.rows == 1 {
+            let pitch = next.baseline - last.baseline
+            guard pitch > size * 0.8, pitch <= size * 1.9 else { return false }
+            if paragraph.count > 1 {
+                let previous = last.baseline - paragraph[paragraph.count - 2].baseline
+                guard abs(pitch - previous) <= size * 0.3 else { return false }
+            }
+        } else {
+            let gap = next.ink.minY - last.ink.maxY
+            guard gap >= -size * 0.5, gap <= size * 0.9 else { return false }
+        }
+
+        let sameLeft = abs(last.ink.minX - next.ink.minX) <= size * 0.6
+        let sameCenter = abs(last.ink.midX - next.ink.midX) <= size * 0.4
+        guard sameLeft || sameCenter else { return false }
+
+        // Prices, times and numbered or bulleted items stand on their own.
+        guard !isAmount(last.text), !isAmount(next.text),
+              next.text.range(of: #"^([•·・●▪◦*–-]\s*|\d{1,2}[.)]\s)"#, options: .regularExpression) == nil
+        else { return false }
+
+        let scripts = [last, next].map { LanguageDetector.dominantScript(of: $0.text) }.map(Self.family)
+        if scripts[0] != scripts[1],
+           !LanguageDetector.containsMultipleScripts(last.text),
+           !LanguageDetector.containsMultipleScripts(next.text) {
+            return false
+        }
+        return last.rows > 1 || next.rows > 1 || isWrapped(last, next, paragraph: paragraph)
+    }
+
+    /// Same size, weight and colors, as far as they could be measured.
+    private static func looksAlike(_ a: TextLine, _ b: TextLine) -> Bool {
+        // Sizes are measured against the system font, and another font can fit
+        // that differently for Latin than for Korean or Japanese.
+        let isMixed = [a, b].contains { LanguageDetector.containsMultipleScripts($0.text) }
+        guard min(a.fontSize, b.fontSize) >= max(a.fontSize, b.fontSize) * (isMixed ? 0.7 : 0.8) else { return false }
+        guard a.isFlat, b.isFlat else { return true }
+        return a.isBold == b.isBold
+            && a.foreground.distance(to: b.foreground) <= 48
+            && a.background.distance(to: b.background) <= ScreenBitmap.tolerance
+    }
+
+    /// A line only wraps when the next word didn't fit on it.
+    private static func isWrapped(_ last: TextLine, _ next: TextLine, paragraph: [TextLine]) -> Bool {
+        guard let first = next.text.unicodeScalars.first, let end = last.text.unicodeScalars.last else { return false }
+        let size = next.fontSize
+        let blockWidth = (paragraph + [next]).map(\.ink.width).max() ?? 0
+        let spare = blockWidth - last.ink.width
+
+        // Japanese and Chinese may wrap early to keep a phrase together.
+        if SystemText.isUnspaced(first) { return spare <= size * 4 }
+
+        let word = next.text.prefix { !$0.isWhitespace }
+        let needed = SystemText.bounds(String(word), size: size, bold: next.isBold).width + size * 0.75
+        guard spare <= needed else { return false }
+        // Two short capitalized lines are more likely two labels.
+        if CharacterSet.uppercaseLetters.contains(first), CharacterSet.letters.contains(end) {
+            return last.ink.width >= size * 12
+        }
+        return true
+    }
+
+    private static func isAmount(_ text: String) -> Bool {
+        LanguageDetector.shouldSkipTranslation(text)
+            || (!LanguageDetector.hasEnoughLetters(text) && text.contains(where: \.isNumber))
+    }
+
+    private static func family(_ script: LanguageDetector.Script) -> LanguageDetector.Script {
+        script == .hiragana || script == .katakana || script == .mixed ? .han : script
+    }
+
+    /// One string for the translator. Line breaks would make it translate each
+    /// line separately.
+    static func join(_ lines: [TextLine]) -> String {
+        let keepsKoreanWords = KoreanLineJoiner.wrapsBetweenWords(lines)
+        return lines.map(\.text).reduce(into: "") { result, text in
+            let text = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let end = result.unicodeScalars.last, let start = text.unicodeScalars.first {
+                let isHyphenated = end == "-" && CharacterSet.lowercaseLetters.contains(start)
+                let splitsKoreanWord = !keepsKoreanWords && KoreanLineJoiner.isHangul(text.first)
+                    && !KoreanLineJoiner.needsSpace(between: result, and: text)
+                if !isHyphenated, !splitsKoreanWord, !SystemText.isUnspaced(end), !SystemText.isUnspaced(start) {
+                    result += " "
+                }
+            }
+            result += text
+        }
+    }
+}

@@ -9,9 +9,11 @@ struct AppleTranslationService {
     /// downloading (TranslationErrorDomain 16), and it clears within a second.
     private static let retryDelays: [Double] = [0.5, 1, 2, 4]
 
+    var engine: any TranslationEngine = AppleTranslationEngine()
+
     /// The `.translationTask` host only works while the app is on screen.
     private var canUseHost: Bool {
-        UIApplication.shared.applicationState != .background
+        engine is AppleTranslationEngine && UIApplication.shared.applicationState != .background
     }
 
     /// Translate the texts the caller has already decided need translating.
@@ -33,15 +35,9 @@ struct AppleTranslationService {
         // detected language — otherwise one stray Korean glyph mixed into a
         // Thai paragraph would spawn an entire Korean session.
         let sourcePerIndex: [String?] = texts.map { text in
-            if LanguageDetector.shouldSkipTranslation(text) { return nil }
+            if LanguageDetector.shouldSkipTranslation(text) || !LanguageDetector.hasEnoughLetters(text) { return nil }
             guard let detected = LanguageDetector.detect(text, allowed: allowedSourceLanguages) else { return nil }
             if LanguageDetector.baseCode(detected) == targetBase { return nil }
-            let evidence = text.unicodeScalars.filter {
-                CharacterSet.letters.contains($0) ||
-                (0x3040...0x9FFF).contains($0.value) ||
-                (0xAC00...0xD7AF).contains($0.value)
-            }.count
-            guard evidence >= 2 else { return nil }
             return detected
         }
 
@@ -60,12 +56,9 @@ struct AppleTranslationService {
         var translatedAtLeastOne = false
         var unsupportedLanguages: [String] = []
         var directFailures: [String] = []
-        let availability = LanguageAvailability()
-        let target = Locale.Language(identifier: targetLanguageCode)
 
         for (sourceCode, indices) in groups {
-            let source = Locale.Language(identifier: sourceCode)
-            let status = await availability.status(from: source, to: target)
+            let status = await engine.status(from: sourceCode, to: targetLanguageCode)
             switch status {
             case .unsupported:
                 unsupportedLanguages.append(sourceCode)
@@ -77,30 +70,27 @@ struct AppleTranslationService {
                 continue
             }
 
-            let configuration = TranslationSession.Configuration(source: source, target: target)
-            let requests = indices.map { index in
-                TranslationSession.Request(sourceText: texts[index], clientIdentifier: String(index))
-            }
+            let batch = indices.map { texts[$0] }
 
             // An installed pair can be translated with a standalone
             // session — no foreground app / SwiftUI host needed, so Shortcuts
             // can run this fully in the background.
-            var responses: [TranslationSession.Response]?
+            var results: [String]?
             if status == .installed || !canUseHost {
                 let limit = deadline ?? Date().addingTimeInterval(40)
                 do {
-                    responses = try await retrying(delays: Self.retryDelays, until: limit) {
+                    results = try await retrying(delays: Self.retryDelays, until: limit) {
                         // Check again each time: the same startup glitch can
                         // make an installed pair look like a missing one.
-                        guard await availability.status(from: source, to: target) == .installed else {
+                        guard await engine.status(from: sourceCode, to: targetLanguageCode) == .installed else {
                             throw TranslationError.appleLanguageUnavailable(
                                 "It isn't downloaded yet. Open the app and download it in Settings."
                             )
                         }
-                        return try await Self.directTranslate(
-                            source: source,
-                            target: target,
-                            requests: requests,
+                        return try await engine.translate(
+                            batch,
+                            from: sourceCode,
+                            to: targetLanguageCode,
                             timeLimit: min(20, limit.timeIntervalSinceNow)
                         )
                     }
@@ -109,29 +99,31 @@ struct AppleTranslationService {
                 }
             }
 
-            if responses == nil, canUseHost {
+            if results == nil, canUseHost {
                 // Without a deadline the user is in the app and may be
                 // downloading the languages, so allow several minutes.
                 let prepare = status == .supported
                 let timeLimit = min(deadline?.timeIntervalSinceNow ?? .infinity, prepare ? 600 : 15)
-                responses = try? await runBatch(
-                    configuration: configuration,
-                    requests: requests,
+                let responses = try? await runBatch(
+                    configuration: .init(
+                        source: Locale.Language(identifier: sourceCode),
+                        target: Locale.Language(identifier: targetLanguageCode)
+                    ),
+                    requests: AppleTranslationEngine.requests(batch),
                     prepare: prepare,
                     timeLimit: timeLimit
                 )
+                results = responses.map { AppleTranslationEngine.inOrder($0, for: batch) }
             }
 
-            guard let responses else {
+            guard let results else {
                 unsupportedLanguages.append(sourceCode)
                 continue
             }
 
-            for response in responses {
-                if let id = response.clientIdentifier, let index = Int(id) {
-                    output[index] = response.targetText
-                    translatedAtLeastOne = true
-                }
+            for (index, result) in zip(indices, results) {
+                output[index] = result
+                translatedAtLeastOne = true
             }
         }
 
@@ -144,23 +136,6 @@ struct AppleTranslationService {
             )
         }
         return output
-    }
-
-    /// Standalone session with a hard timeout, so a stuck model load
-    /// surfaces as an error instead of hanging the Shortcut.
-    private static func directTranslate(
-        source: Locale.Language,
-        target: Locale.Language,
-        requests: [TranslationSession.Request],
-        timeLimit: Double
-    ) async throws -> [TranslationSession.Response] {
-        try await withTimeLimit(
-            seconds: timeLimit,
-            onTimeout: { TranslationError.timedOut(timeLimit) }
-        ) {
-            let session = TranslationSession(installedSource: source, target: target)
-            return try await session.translations(from: requests)
-        }
     }
 
     // MARK: - Downloads

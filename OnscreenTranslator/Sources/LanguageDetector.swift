@@ -171,6 +171,12 @@ enum LanguageDetector {
         return false
     }
 
+    /// One letter is too little to go on. It is usually a unit, as in the price
+    /// "480円", or a stray glyph, so the text stays as it is on the screen.
+    static func hasEnoughLetters(_ text: String) -> Bool {
+        text.unicodeScalars.filter { CharacterSet.letters.contains($0) || isCJK($0) }.count >= 2
+    }
+
     /// Returns indices of `texts` that should be translated, given a set of language codes
     /// the user already understands.
     ///
@@ -207,7 +213,7 @@ enum LanguageDetector {
             .intersection(understoodScripts)
         return texts.indices.filter { i in
             let text = texts[i]
-            if shouldSkipTranslation(text) { return false }
+            if shouldSkipTranslation(text) || !hasEnoughLetters(text) { return false }
             if Self.containsScriptOutside(understoodScripts, in: text) { return true }
             guard !Self.scripts(in: text).isDisjoint(with: ambiguousScripts),
                   let detected = Self.detect(text, allowed: allowedDetectionLanguages) else { return false }

@@ -10,6 +10,50 @@ struct TranslationOutput: Sendable {
     let partialFailureNote: String?
 }
 
+/// From screenshot to translated screenshot, for both the Shortcut and the app.
+enum ScreenshotTranslator {
+    static func translate(
+        _ image: UIImage,
+        settings: AppSettings,
+        deadline: Date? = nil,
+        engine: any TranslationEngine = AppleTranslationEngine(),
+        onStage: @MainActor @Sendable (ProcessingStage) -> Void = { _ in }
+    ) async throws -> TranslationOutput {
+        let working = ImageScaler.downscale(image)
+        guard let source = working.cgImage else {
+            throw TranslationError.unreadableImage
+        }
+
+        await onStage(.recognizing)
+        let boxes = try await OCRService().recognizeText(in: source, languageHints: settings.ocrLanguages)
+        guard !boxes.isEmpty else {
+            throw TranslationError.noTextFound
+        }
+
+        await onStage(.translating)
+        let result = try await BoxTranslator.translate(
+            boxes: boxes,
+            settings: settings,
+            deadline: deadline,
+            engine: engine
+        )
+
+        await onStage(.rendering)
+        let rendered = try ScreenshotRenderer().render(
+            source: source,
+            boxes: boxes,
+            translations: result.translations,
+            skippedIndices: result.skipped
+        )
+        return TranslationOutput(
+            image: UIImage(cgImage: rendered, scale: working.scale, orientation: working.imageOrientation),
+            boxes: boxes,
+            translations: result.translations,
+            partialFailureNote: result.note
+        )
+    }
+}
+
 /// Shared "filter → translate → splice" used by both the AppIntent and the
 /// in-app manual flow. Keeps logic identical in both entry points.
 enum BoxTranslator {
@@ -22,7 +66,8 @@ enum BoxTranslator {
     static func translate(
         boxes: [RecognizedTextBox],
         settings: AppSettings,
-        deadline: Date? = nil
+        deadline: Date? = nil,
+        engine: any TranslationEngine = AppleTranslationEngine()
     ) async throws -> (translations: [String], note: String?, skipped: Set<Int>) {
         let texts = boxes.map(\.text)
         let understood = settings.understoodLanguages
@@ -39,7 +84,7 @@ enum BoxTranslator {
         guard !toTranslate.isEmpty else { return (texts, nil, skipped) }
 
         let subset = toTranslate.map { texts[$0] }
-        let translated = try await AppleTranslationService().translate(
+        let translated = try await AppleTranslationService(engine: engine).translate(
             subset,
             targetLanguageCode: settings.targetLanguageCode,
             allowedSourceLanguages: allowedDetectionLanguages,
@@ -49,8 +94,13 @@ enum BoxTranslator {
         var output = texts
         var unchangedCount = 0
         for (offset, originalIndex) in toTranslate.enumerated() where offset < translated.count {
-            output[originalIndex] = translated[offset]
-            if translated[offset] == texts[originalIndex] { unchangedCount += 1 }
+            if translated[offset] == texts[originalIndex] {
+                unchangedCount += 1
+            } else {
+                // The result is laid out to fit, so its own line breaks don't help.
+                output[originalIndex] = translated[offset]
+                    .split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            }
         }
 
         let attempted = toTranslate.count

@@ -41,7 +41,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             seconds: Self.timeLimit,
             onTimeout: { TranslationError.timedOut(Self.timeLimit) }
         ) {
-            try await Self.processShortcutImage(
+            try await ScreenshotTranslator.translate(
                 image,
                 settings: runSettings,
                 deadline: started.addingTimeInterval(Self.translationTimeLimit)
@@ -82,40 +82,6 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             files.append(IntentFile(data: originalData, filename: "\(titles.original).png", type: .png))
         }
         return .result(value: files)
-    }
-
-    private static func processShortcutImage(
-        _ image: UIImage,
-        settings: AppSettings,
-        deadline: Date
-    ) async throws -> TranslationOutput {
-        let working = ImageScaler.downscale(image)
-        guard let workingCG = working.cgImage else {
-            throw TranslationError.unreadableImage
-        }
-        let boxes = try await OCRService().recognizeText(in: workingCG, languageHints: settings.ocrLanguages)
-        guard !boxes.isEmpty else {
-            throw TranslationError.noTextFound
-        }
-
-        let result = try await BoxTranslator.translate(
-            boxes: boxes,
-            settings: settings,
-            deadline: deadline
-        )
-        let renderedCG = try ScreenshotRenderer().render(
-            source: workingCG,
-            boxes: boxes,
-            translations: result.translations,
-            skippedIndices: result.skipped
-        )
-        let rendered = UIImage(cgImage: renderedCG, scale: working.scale, orientation: working.imageOrientation)
-        return TranslationOutput(
-            image: rendered,
-            boxes: boxes,
-            translations: result.translations,
-            partialFailureNote: result.note
-        )
     }
 }
 

@@ -78,8 +78,11 @@ struct OCRService: Sendable {
         let deduped = Self.deduplicate(combined)
         let columnIds = Self.assignColumns(deduped, canvasWidth: size.width)
         let horizontallyMerged = Self.mergeAdjacent(deduped, columnIds: columnIds)
-        let paragraphs = Self.mergeParagraphs(horizontallyMerged)
-        return paragraphs
+        guard let bitmap = ScreenBitmap(cgImage) else { return horizontallyMerged }
+        return ParagraphMerger.merge(
+            horizontallyMerged.map { bitmap.measure($0.text, in: $0.rect) },
+            confidences: horizontallyMerged.map(\.confidence)
+        )
     }
 
     /// OCR a dense Thai vertical region as overlapping horizontal strips and
@@ -119,10 +122,7 @@ struct OCRService: Sendable {
                     id: box.id,
                     text: box.text,
                     confidence: box.confidence,
-                    rect: box.rect.offsetBy(dx: offset.x, dy: offset.y),
-                    glyphRects: box.glyphRects.map {
-                        $0.offsetBy(dx: offset.x, dy: offset.y)
-                    }
+                    rect: box.rect.offsetBy(dx: offset.x, dy: offset.y)
                 ))
             }
             if bottom >= region.upperBound { break }
@@ -164,16 +164,10 @@ struct OCRService: Sendable {
                     if trimmed.count <= 3, letterDigitCount * 2 < trimmed.count {
                         return nil
                     }
-                    let glyphs = Self.glyphRects(
-                        for: candidate,
-                        range: candidate.string.startIndex..<candidate.string.endIndex,
-                        imageSize: size
-                    )
                     return RecognizedTextBox(
                         text: candidate.string,
                         confidence: candidate.confidence,
-                        rect: rect.integral,
-                        glyphRects: glyphs
+                        rect: rect.integral
                     )
                 }
                 continuation.resume(returning: boxes)
@@ -352,8 +346,7 @@ struct OCRService: Sendable {
                     id: last.id,
                     text: last.text + " " + box.text,
                     confidence: min(last.confidence, box.confidence),
-                    rect: union.integral,
-                    glyphRects: last.glyphRects + box.glyphRects
+                    rect: union.integral
                 )
                 if lastLang == nil {
                     mergedLanguages[mergedLanguages.count - 1] = lang
@@ -429,145 +422,6 @@ struct OCRService: Sendable {
         return true
     }
 
-    // MARK: - Paragraph merge
-
-    /// After same-row merging, fuse vertically stacked lines that share a
-    /// column. Thresholds are statistics-driven: vertical gap allowed is
-    /// `1.6× medianLineSpacing`, computed across pairs whose horizontal
-    /// projection overlap is ≥ 50%.
-    private static func mergeParagraphs(_ boxes: [RecognizedTextBox]) -> [RecognizedTextBox] {
-        guard boxes.count > 1 else { return boxes }
-        let sorted = boxes.sorted { $0.rect.minY < $1.rect.minY }
-        let languages: [String?] = sorted.map { LanguageDetector.detect($0.text) }
-        let lineSpacing = Self.medianLineSpacing(sorted)
-
-        var merged: [RecognizedTextBox] = []
-        var mergedLanguages: [String?] = []
-        // Track the height of the LAST appended single line in each merged
-        // paragraph. The union-rect height grows as we append more lines and
-        // becomes a poor reference for "is the next line the same font size?"
-        // — compare against the last line we accepted instead.
-        var mergedLastLineHeights: [CGFloat] = []
-        for (index, box) in sorted.enumerated() {
-            let lang = languages[index]
-            // Find the most recent merged paragraph that horizontally overlaps
-            // this box — i.e. sits in the same column. Searching only `last`
-            // is wrong on multi-column pages: when boxes from columns A, B,
-            // C, A arrive in minY order, the second A box can't see the
-            // first A box past the intervening B and C paragraphs.
-            var candidateIndex: Int? = nil
-            for i in (0..<merged.count).reversed() {
-                let cand = merged[i]
-                let hOverlap = min(cand.rect.maxX, box.rect.maxX) - max(cand.rect.minX, box.rect.minX)
-                let narrower = min(cand.rect.width, box.rect.width)
-                if narrower > 0, hOverlap >= narrower * 0.5 {
-                    candidateIndex = i
-                    break
-                }
-            }
-            guard let i = candidateIndex else {
-                merged.append(box)
-                mergedLanguages.append(lang)
-                mergedLastLineHeights.append(box.rect.height)
-                continue
-            }
-            let last = merged[i]
-            let lastLang = mergedLanguages[i]
-            let referenceHeight = mergedLastLineHeights[i]
-            if Self.shouldJoinParagraph(
-                last,
-                b: box,
-                referenceLineHeight: referenceHeight,
-                medianLineSpacing: lineSpacing,
-                lastLang: lastLang,
-                candidateLang: lang
-            ) {
-                let union = last.rect.union(box.rect)
-                merged[i] = RecognizedTextBox(
-                    id: last.id,
-                    text: last.text + "\n" + box.text,
-                    confidence: min(last.confidence, box.confidence),
-                    rect: union.integral,
-                    glyphRects: last.glyphRects + box.glyphRects
-                )
-                if lastLang == nil {
-                    mergedLanguages[i] = lang
-                }
-                mergedLastLineHeights[i] = box.rect.height
-            } else {
-                merged.append(box)
-                mergedLanguages.append(lang)
-                mergedLastLineHeights.append(box.rect.height)
-            }
-        }
-        return merged
-    }
-
-    private static func shouldJoinParagraph(
-        _ a: RecognizedTextBox,
-        b: RecognizedTextBox,
-        referenceLineHeight: CGFloat,
-        medianLineSpacing: CGFloat?,
-        lastLang: String?,
-        candidateLang: String?
-    ) -> Bool {
-        // Use the LAST LINE's height (not the merged union height) so a tall
-        // multi-line paragraph A doesn't reject a short single-line B that
-        // belongs to the same paragraph.
-        let avgHeight = (referenceLineHeight + b.rect.height) / 2
-        guard avgHeight > 0 else { return false }
-        // Next line must be below the current paragraph (allow up to half the
-        // line height of overlap — Thai with stacked diacritics regularly has
-        // -25 to -30 px overlap between consecutive lines of the same
-        // paragraph, beyond the previous 30% tolerance).
-        guard b.rect.minY >= a.rect.maxY - avgHeight * 0.5 else { return false }
-        let gap = b.rect.minY - a.rect.maxY
-        // Hard cap at 1.5× the line height — beyond that we're crossing a
-        // section/card boundary, not a line break inside a paragraph. The
-        // median-based bound from earlier observations adds a per-screenshot
-        // softer ceiling on top of that.
-        let hardCap = avgHeight * 1.5
-        let softCap = medianLineSpacing.map { max($0 * 1.6, avgHeight * 0.6) } ?? (avgHeight * 1.2)
-        let gapCap = min(hardCap, softCap)
-        guard gap <= gapCap else { return false }
-        // Font sizes must be close (so we don't fuse heading + body). The
-        // ratio is loose because per-line bbox heights jitter heavily for
-        // scripts with diacritics — a Thai line with stacked vowel marks
-        // can be 60% taller than its neighbour at the same font size. 0.5
-        // still catches headline-vs-body transitions (those are usually 2×+).
-        let heightRatio = min(referenceLineHeight, b.rect.height) / max(referenceLineHeight, b.rect.height)
-        guard heightRatio >= 0.4 else { return false }
-        // Horizontal overlap fraction relative to the narrower line.
-        let hOverlap = min(a.rect.maxX, b.rect.maxX) - max(a.rect.minX, b.rect.minX)
-        let narrower = min(a.rect.width, b.rect.width)
-        guard narrower > 0, hOverlap >= narrower * 0.5 else { return false }
-        // Left-edge alignment: real paragraph lines share a left margin to
-        // within a few pixels. Decorative stickers stacked on a card vary
-        // their minX based on layout, so a large minX delta is a strong
-        // signal these belong to different visual blocks even if they
-        // happen to horizontally overlap (and share the same coarse column).
-        let leftDelta = abs(a.rect.minX - b.rect.minX)
-        guard leftDelta <= avgHeight * 0.8 else { return false }
-        // Same-language guard with a mixed-script exception. The original
-        // dominantScript check fragmented chat bubbles whose lines flip
-        // Thai/Latin from proper nouns ("สวัสดี Alex (Lee)" → English-
-        // dominant; the next line is Thai-dominant). Removing it entirely,
-        // though, fused English section headers like "Description" into
-        // the following Thai paragraph. Compromise: keep the language
-        // gate but waive it whenever either side contains glyphs of the
-        // other side's script — that catches the mixed-line chat case
-        // without giving up the pure-script section-header guard.
-        if let lhs = lastLang, let rhs = candidateLang,
-           LanguageDetector.baseCode(lhs) != LanguageDetector.baseCode(rhs) {
-            let aHasMixedScript = LanguageDetector.containsMultipleScripts(a.text)
-            let bHasMixedScript = LanguageDetector.containsMultipleScripts(b.text)
-            if !(aHasMixedScript || bHasMixedScript) {
-                return false
-            }
-        }
-        return true
-    }
-
     // MARK: - Statistics helpers
 
     private static func median<T: Comparable & BinaryFloatingPoint>(_ values: [T]) -> T {
@@ -600,30 +454,6 @@ struct OCRService: Sendable {
         return median(gaps)
     }
 
-    private static func medianLineSpacing(_ sortedByMinY: [RecognizedTextBox]) -> CGFloat? {
-        guard sortedByMinY.count >= 2 else { return nil }
-        var spacings: [CGFloat] = []
-        for i in 0..<(sortedByMinY.count - 1) {
-            let a = sortedByMinY[i]
-            for j in (i + 1)..<sortedByMinY.count {
-                let b = sortedByMinY[j]
-                let gap = b.rect.minY - a.rect.maxY
-                guard gap >= 0 else { continue }
-                // Skip gaps that are clearly across a section boundary — those
-                // shouldn't influence the "typical line spacing" median. Lines
-                // within a paragraph are typically <1.5× the line height apart.
-                guard gap <= a.rect.height * 2 else { break }
-                let hOverlap = min(a.rect.maxX, b.rect.maxX) - max(a.rect.minX, b.rect.minX)
-                let narrower = min(a.rect.width, b.rect.width)
-                guard narrower > 0, hOverlap >= narrower * 0.5 else { continue }
-                spacings.append(gap)
-                break
-            }
-        }
-        guard spacings.count >= 3 else { return nil }
-        return median(spacings)
-    }
-
     private static func textSimilarity(_ a: String, _ b: String) -> Double {
         func normalizedScalars(_ text: String) -> [UInt32] {
             text.lowercased().unicodeScalars.compactMap {
@@ -648,38 +478,6 @@ struct OCRService: Sendable {
         // trigrams, while two unrelated Thai lines no longer look similar
         // merely because they use the same alphabet.
         return Double(setA.intersection(setB).count) / Double(smaller)
-    }
-
-    // MARK: - Glyph rects
-
-    /// Best-effort per-character bounding rects within the observation. Used by
-    /// the renderer to sample colours from glyph pixels (foreground) versus
-    /// gaps (background). Falls back to an empty array on older OSes or when
-    /// the Vision API refuses the range.
-    private static func glyphRects(
-        for candidate: VNRecognizedText,
-        range: Range<String.Index>,
-        imageSize: CGSize
-    ) -> [CGRect] {
-        var rects: [CGRect] = []
-        var cursor = candidate.string.startIndex
-        let end = candidate.string.endIndex
-        while cursor < end {
-            let next = candidate.string.index(after: cursor)
-            if let observation = (try? candidate.boundingBox(for: cursor..<next)).flatMap({ $0 }) {
-                let pixel = pixelRect(from: observation.boundingBox, imageSize: imageSize)
-                if pixel.origin.x.isFinite,
-                   pixel.origin.y.isFinite,
-                   pixel.width.isFinite,
-                   pixel.height.isFinite,
-                   pixel.width > 0,
-                   pixel.height > 0 {
-                    rects.append(pixel)
-                }
-            }
-            cursor = next
-        }
-        return rects
     }
 
     // MARK: - Geometry helpers

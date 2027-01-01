@@ -26,7 +26,7 @@ struct ContentView: View {
     }
 }
 
-private enum ProcessingStage: String {
+enum ProcessingStage: String {
     case recognizing = "Recognizing text…"
     case translating = "Translating…"
     case rendering = "Rendering…"
@@ -152,40 +152,17 @@ private struct TranslateView: View {
         do {
             let settingsSnapshot = settings.snapshot()
             let working = ImageScaler.downscale(selectedImage)
-            guard let workingCG = working.cgImage else {
-                throw TranslationError.unreadableImage
-            }
-
-            stage = .recognizing
-            let boxes = try await OCRService().recognizeText(
-                in: workingCG,
-                languageHints: settingsSnapshot.ocrLanguages
-            )
-            guard !boxes.isEmpty else {
-                throw TranslationError.noTextFound
-            }
-
-            stage = .translating
-            let result = try await BoxTranslator.translate(boxes: boxes, settings: settingsSnapshot)
-
-            stage = .rendering
-            let renderedCG = try ScreenshotRenderer().render(
-                source: workingCG,
-                boxes: boxes,
-                translations: result.translations,
-                skippedIndices: result.skipped
-            )
-            let image = UIImage(cgImage: renderedCG, scale: working.scale, orientation: working.imageOrientation)
-            outputImage = image
+            let result = try await ScreenshotTranslator.translate(working, settings: settingsSnapshot) { stage = $0 }
+            outputImage = result.image
             if settings.saveHistory { try history.add(
-                outputImage: image,
+                outputImage: result.image,
                 sourceImage: working,
                 targetLanguage: settingsSnapshot.targetLanguage,
-                recognizedCount: boxes.count,
-                translatedText: Transcript.make(rects: boxes.map(\.rect), texts: result.translations),
-                originalText: Transcript.make(rects: boxes.map(\.rect), texts: boxes.map(\.text))
+                recognizedCount: result.boxes.count,
+                translatedText: Transcript.make(rects: result.boxes.map(\.rect), texts: result.translations),
+                originalText: Transcript.make(rects: result.boxes.map(\.rect), texts: result.boxes.map(\.text))
             ) }
-            if let note = result.note {
+            if let note = result.partialFailureNote {
                 errorMessage = note
             }
         } catch {

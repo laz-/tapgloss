@@ -1,23 +1,73 @@
 import Foundation
 import CoreGraphics
 
+/// One line of text and how it looks on the screenshot. Rects start top left.
+struct TextLine: Codable, Sendable {
+    let text: String
+    /// Where Vision found it.
+    let rect: CGRect
+    /// Tight box around the letters.
+    let ink: CGRect
+    /// Y position the letters stand on (the first row's, if there are several).
+    let baseline: CGFloat
+    let fontSize: CGFloat
+    /// More than 1 when Vision returned several rows as one piece.
+    let rows: Int
+    let isBold: Bool
+    let foreground: RGB
+    let background: RGB
+    /// False on photos and busy pictures, where only the colors were measured.
+    let isFlat: Bool
+}
+
+extension TextLine {
+    /// For text whose shape can't be measured: guess from Vision's box.
+    init(
+        unmeasured text: String,
+        rect: CGRect,
+        foreground: RGB = RGB(r: 0, g: 0, b: 0),
+        background: RGB = RGB(r: 255, g: 255, b: 255)
+    ) {
+        let estimate = SystemText.estimate(text, ink: rect.insetBy(dx: 0, dy: rect.height * 0.12), bold: false)
+        self.init(
+            text: text,
+            rect: rect,
+            ink: rect,
+            baseline: estimate.rows > 1 ? rect.minY + estimate.size : rect.maxY - rect.height * 0.25,
+            fontSize: estimate.size,
+            rows: estimate.rows,
+            isBold: false,
+            foreground: foreground,
+            background: background,
+            isFlat: false
+        )
+    }
+}
+
+/// A piece of text that is translated as a whole: a label, or a paragraph.
 struct RecognizedTextBox: Identifiable, Codable, Sendable {
     let id: UUID
     let text: String
     let confidence: Float
     let rect: CGRect
-    /// Tight bounding rects around the actual glyphs within `rect`, when Vision
-    /// reports them. Used by the renderer to sample foreground colors from
-    /// inside the glyphs and background from the gaps — far more robust on
-    /// gradient / photo backgrounds than sampling the whole box.
-    let glyphRects: [CGRect]
+    /// Empty until the screenshot's pixels have been measured.
+    let lines: [TextLine]
 
-    init(id: UUID = UUID(), text: String, confidence: Float, rect: CGRect, glyphRects: [CGRect] = []) {
+    init(id: UUID = UUID(), text: String, confidence: Float, rect: CGRect, lines: [TextLine] = []) {
         self.id = id
         self.text = text
         self.confidence = confidence
         self.rect = rect
-        self.glyphRects = glyphRects
+        self.lines = lines
+    }
+
+    init(lines: [TextLine], confidence: Float) {
+        self.init(
+            text: ParagraphMerger.join(lines),
+            confidence: confidence,
+            rect: lines.map(\.ink).reduce(CGRect.null) { $0.union($1) },
+            lines: lines
+        )
     }
 }
 
