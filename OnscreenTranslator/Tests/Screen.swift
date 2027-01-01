@@ -35,6 +35,17 @@ final class Screen {
         }
     }
 
+    /// A black shape with a soft shadow, like the Dynamic Island.
+    func shadow(_ rect: CGRect) {
+        steps.append { context in
+            context.saveGState()
+            context.setShadow(offset: CGSize(width: 0, height: 20), blur: 90, color: UIColor(white: 0, alpha: 0.15).cgColor)
+            UIColor.black.setFill()
+            UIBezierPath(roundedRect: rect, cornerRadius: 45).fill()
+            context.restoreGState()
+        }
+    }
+
     func outline(_ path: UIBezierPath, width: CGFloat = 9) {
         steps.append { _ in
             UIColor.white.setFill()

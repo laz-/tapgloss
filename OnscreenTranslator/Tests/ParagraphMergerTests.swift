@@ -72,6 +72,24 @@ final class ParagraphMergerTests: XCTestCase {
         merge([line(first, width: 600, baseline: 100), line(second, width: 610, baseline: 146)]).joined(separator: " | ")
     }
 
+    func testLatinLineInsideAKoreanParagraph() {
+        XCTAssertEqual(merge([
+            line("공원 안내 화면은 다른 컴퓨터에서도", width: 560, baseline: 100),
+            line("SDK(Software Development Kit)", width: 560, baseline: 146),
+            line("환경을 만들어 바꿀 수 있다.", width: 500, baseline: 192)
+        ]).count, 1)
+        // An English heading, and the English version of a Korean text.
+        XCTAssertEqual(merge([
+            line("A short guide to the lake path", width: 560, baseline: 100),
+            line("산책로는 지금도 여러 곳에 남아 있다", width: 560, baseline: 146)
+        ]).count, 2)
+        XCTAssertEqual(merge([
+            line("산책로는 지금도 호수를 따라 길게", width: 560, baseline: 100),
+            line("이어지고 늘 열려 있다.", width: 550, baseline: 146),
+            line("The path still follows the lake", width: 560, baseline: 192)
+        ]).count, 2)
+    }
+
     func testHeadingsStaySeparate() {
         let body = "Bring water and a jacket, even in summer"
         for heading in [

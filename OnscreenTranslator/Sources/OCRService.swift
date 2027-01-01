@@ -75,6 +75,22 @@ struct OCRService: Sendable {
             }
         }
 
+        // Auto-detect reads each line in one language. A Korean line that is
+        // mostly Latin, "SDK(Software Development Kit)를 통", is taken for
+        // English: its Hangul comes back as "= 5", or the line is missing.
+        // Korean with auto-detect off reads both, and so does Japanese.
+        for (language, isPresent, isLetter) in [
+            ("ko-KR", Self.isHangul, Self.isHangul), ("ja-JP", Self.isKana, Self.isJapanese)
+        ] where combined.contains(where: { $0.text.unicodeScalars.contains(where: isPresent) }) {
+            let single = try await rawBoxes(
+                in: cgImage,
+                size: size,
+                recognitionLanguages: [language, "en-US"],
+                autoDetect: false
+            )
+            combined = Self.restoringLetters(where: isLetter, in: combined, from: single)
+        }
+
         let deduped = Self.deduplicate(combined)
         let columnIds = Self.assignColumns(deduped, canvasWidth: size.width)
         let horizontallyMerged = Self.mergeAdjacent(deduped, columnIds: columnIds)
@@ -207,6 +223,51 @@ struct OCRService: Sendable {
             }
         }
         return combined
+    }
+
+    /// Takes over lines from a single-language pass whose Hangul or Japanese the
+    /// first pass lost. That pass also finds such letters in icons and other
+    /// languages, so a line must be next to one of its size in that language,
+    /// and must otherwise say the same as the first pass did or, where that saw
+    /// nothing, be long.
+    private static func restoringLetters(
+        where isLetter: (Unicode.Scalar) -> Bool,
+        in primary: [RecognizedTextBox],
+        from single: [RecognizedTextBox]
+    ) -> [RecognizedTextBox] {
+        func hasLetters(_ text: String) -> Bool { text.unicodeScalars.contains(where: isLetter) }
+        var result = primary
+        for line in single where hasLetters(line.text) {
+            let isInParagraph = primary.contains { other in
+                let heights = [line.rect.height, other.rect.height]
+                let gap = max(line.rect.minY, other.rect.minY) - min(line.rect.maxY, other.rect.maxY)
+                return hasLetters(other.text)
+                    && heights.min()! >= heights.max()! * 0.6
+                    && gap <= heights.max()! * 1.2
+                    && min(line.rect.maxX, other.rect.maxX) > max(line.rect.minX, other.rect.minX)
+            }
+            let covered = result.filter { overlapRatio($0.rect, line.rect) > 0.5 }
+            guard isInParagraph, !covered.contains(where: { hasLetters($0.text) }) else { continue }
+            let isSameLine = covered.isEmpty
+                ? line.rect.width >= line.rect.height * 4
+                : textSimilarity(covered.map(\.text).joined(separator: " "), line.text) > 0.5
+            guard isSameLine else { continue }
+            result.removeAll { box in covered.contains { $0.id == box.id } }
+            result.append(line)
+        }
+        return result
+    }
+
+    private static func isHangul(_ scalar: Unicode.Scalar) -> Bool {
+        (0xAC00...0xD7A3).contains(scalar.value)
+    }
+
+    private static func isKana(_ scalar: Unicode.Scalar) -> Bool {
+        (0x3041...0x3096).contains(scalar.value) || (0x30A1...0x30FA).contains(scalar.value)
+    }
+
+    private static func isJapanese(_ scalar: Unicode.Scalar) -> Bool {
+        isKana(scalar) || (0x4E00...0x9FFF).contains(scalar.value)
     }
 
     private static func containsThai(_ text: String) -> Bool {

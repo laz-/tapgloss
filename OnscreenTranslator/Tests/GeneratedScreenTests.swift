@@ -32,6 +32,32 @@ final class GeneratedScreenTests: XCTestCase {
         XCTAssertEqual(item.text, "• Agua fresca")
     }
 
+    /// On the phone a heading in the shadow of the Dynamic Island got a lighter
+    /// rectangle behind it.
+    func testShadowBehindTextCarriesOn() throws {
+        func screen(withText: Bool) -> Screen {
+            let screen = Screen(background: UIColor(red: 0.98, green: 0.97, blue: 0.93, alpha: 1))
+            screen.shadow(CGRect(x: 250, y: 0, width: 700, height: 90))
+            if withText { screen.text("Nuestro menú de hoy", x: 90, y: 100, size: 90, bold: true) }
+            return screen
+        }
+        let source = screen(withText: true), clean = try XCTUnwrap(ScreenBitmap(screen(withText: false).image))
+        let boxes = source.recognized(), ink = try XCTUnwrap(boxes.first?.lines.first?.ink)
+        let rendered = try XCTUnwrap(ScreenBitmap(ScreenshotRenderer().render(
+            source: source.image, boxes: boxes, translations: ["Go"]
+        )))
+        // Where the long original was and the short translation isn't.
+        var largest = 0, shades = Set<Int>()
+        for y in Int(ink.minY) - 20..<Int(ink.maxY) + 20 {
+            for x in Int(ink.minX) + 200..<Int(ink.maxX) + 20 {
+                largest = max(largest, rendered.pixel(x, y).distance(to: clean.pixel(x, y)))
+                shades.insert(clean.pixel(x, y).r)
+            }
+        }
+        XCTAssertGreaterThan(shades.count, 8, "The shadow doesn't reach the text")
+        XCTAssertLessThanOrEqual(largest, 5)
+    }
+
     func testTextOnAPictureKeepsItsColor() async throws {
         let box = try await OCRService().recognizeText(in: ScreenCase.picture.image, languageHints: ["es-ES"]).first
         let line = try XCTUnwrap(box?.lines.first)

@@ -60,17 +60,34 @@ enum ParagraphMerger {
         let scripts = [last, next].map { LanguageDetector.dominantScript(of: $0.text) }.map(Self.family)
         if scripts[0] != scripts[1],
            !LanguageDetector.containsMultipleScripts(last.text),
-           !LanguageDetector.containsMultipleScripts(next.text) {
+           !LanguageDetector.containsMultipleScripts(next.text),
+           !isForeignPhrase(last, next, in: paragraph) {
             return false
         }
         return last.rows > 1 || next.rows > 1 || isWrapped(last, next, paragraph: paragraph)
+    }
+
+    /// A line of Latin inside a paragraph in another script, such as a long
+    /// product name: "다른 컴퓨터에서도 | SDK(Software Development Kit) | 환경을". The
+    /// sentence must still be going, so that a paragraph and its English
+    /// version below stay apart, and so does an English heading.
+    private static func isForeignPhrase(_ last: TextLine, _ next: TextLine, in paragraph: [TextLine]) -> Bool {
+        guard let end = last.text.last, !".!?。！？:：".contains(end) else { return false }
+        let isLatin = [last, next].map { LanguageDetector.dominantScript(of: $0.text) == .latin }
+        if isLatin == [false, true] { return paragraph.count > 1 || last.ink.width >= last.fontSize * 12 }
+        // Going back to the script that the paragraph started in.
+        return isLatin == [true, false]
+            && paragraph.contains { family(LanguageDetector.dominantScript(of: $0.text))
+                == family(LanguageDetector.dominantScript(of: next.text)) }
     }
 
     /// Same size, weight and colors, as far as they could be measured.
     private static func looksAlike(_ a: TextLine, _ b: TextLine) -> Bool {
         // Sizes are measured against the system font, and another font can fit
         // that differently for Latin than for Korean or Japanese.
-        let isMixed = [a, b].contains { LanguageDetector.containsMultipleScripts($0.text) }
+        let scripts = [a, b].map { family(LanguageDetector.dominantScript(of: $0.text)) }
+        let isMixed = scripts[0] != scripts[1]
+            || [a, b].contains { LanguageDetector.containsMultipleScripts($0.text) }
         guard min(a.fontSize, b.fontSize) >= max(a.fontSize, b.fontSize) * (isMixed ? 0.7 : 0.8) else { return false }
         guard a.isFlat, b.isFlat else { return true }
         return a.isBold == b.isBold

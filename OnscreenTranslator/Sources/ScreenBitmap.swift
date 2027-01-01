@@ -1,4 +1,5 @@
 import CoreGraphics
+import Foundation
 
 struct RGB: Codable, Equatable, Sendable {
     var r: Int, g: Int, b: Int
@@ -66,6 +67,83 @@ final class ScreenBitmap {
             }
         }
         return true
+    }
+
+    // MARK: - Erasing a line of text
+
+    /// The area of `line` without its letters. Only pixels on and right around
+    /// the letters change. They blend between the nearest background on either
+    /// side, so a shadow or a gentle gradient behind the text carries on.
+    func erasing(_ line: TextLine) -> (rect: CGRect, image: CGImage)? {
+        let halo = max(3, Int(line.fontSize * 0.08))
+        let area = line.ink.insetBy(dx: CGFloat(-2 * halo), dy: CGFloat(-halo)).integral
+            .intersection(CGRect(x: 0, y: 0, width: width, height: height))
+        guard area.width >= 1, area.height >= 1 else { return nil }
+        let left = Int(area.minX), top = Int(area.minY), columns = Int(area.width), rows = Int(area.height)
+
+        // Letters, grown by `halo` in both directions to take in their soft edges.
+        func grown(_ marks: [Bool], count: Int) -> [Bool] {
+            var result = [Bool](repeating: false, count: count)
+            for (index, marked) in marks.enumerated() where marked {
+                for near in max(0, index - halo)...min(count - 1, index + halo) { result[near] = true }
+            }
+            return result
+        }
+        // A shadow is a little off the background color too. Letters also stand
+        // out from the background right next to them in the same row.
+        let block = max(1, Int(line.fontSize))
+        var covered = [[Bool]]()
+        for y in 0..<rows {
+            let row = (0..<columns).map { pixel(left + $0, top + y) }
+            let contrast = row.map { $0.distance(to: line.foreground) }
+            let isNear = row.map { $0.distance(to: line.background) <= Self.tolerance * 3 }
+            let clearest = stride(from: 0, to: columns, by: block).map { start in
+                (start..<min(columns, start + block)).filter { isNear[$0] }.map { contrast[$0] }.max() ?? 0
+            }
+            covered.append(grown((0..<columns).map { x in
+                let blocks = max(0, x / block - 1)...min(clearest.count - 1, x / block + 1)
+                return !isNear[x] || clearest[blocks].max()! - contrast[x] > Self.tolerance
+            }, count: columns))
+        }
+        for x in 0..<columns {
+            for (y, marked) in grown(covered.map { $0[x] }, count: rows).enumerated() { covered[y][x] = marked }
+        }
+
+        var output = [UInt8](repeating: 255, count: columns * rows * 4)
+        for y in 0..<rows {
+            var x = 0
+            while x < columns {
+                let start = x
+                while x < columns, covered[y][x] { x += 1 }
+                if x > start {
+                    let before = start > 0 ? pixel(left + start - 1, top + y) : nil
+                    let after = x < columns ? pixel(left + x, top + y) : nil
+                    let from = before ?? after ?? line.background, to = after ?? before ?? line.background
+                    for column in start..<x {
+                        let share = Double(column - start + 1) / Double(x - start + 1)
+                        func blend(_ a: Int, _ b: Int) -> UInt8 { UInt8((Double(a) + Double(b - a) * share).rounded()) }
+                        let i = (y * columns + column) * 4
+                        output[i] = blend(from.r, to.r)
+                        output[i + 1] = blend(from.g, to.g)
+                        output[i + 2] = blend(from.b, to.b)
+                    }
+                }
+                if x < columns {
+                    let clean = pixel(left + x, top + y), i = (y * columns + x) * 4
+                    output[i] = UInt8(clean.r)
+                    output[i + 1] = UInt8(clean.g)
+                    output[i + 2] = UInt8(clean.b)
+                    x += 1
+                }
+            }
+        }
+        guard let provider = CGDataProvider(data: Data(output) as CFData), let image = CGImage(
+            width: columns, height: rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4,
+            space: CGColorSpace(name: CGColorSpace.sRGB) ?? CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        ) else { return nil }
+        return (area, image)
     }
 
     // MARK: - Measuring a line of text

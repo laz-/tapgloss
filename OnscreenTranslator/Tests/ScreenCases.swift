@@ -26,7 +26,7 @@ struct ScreenCase {
 
     static let all: [ScreenCase] = [
         menu, trail, chat(dark: false), chat(dark: true), alert, settings(dark: false), settings(dark: true),
-        shop, thaiArticle, picture, koreanComic
+        shop, thaiArticle, picture, koreanComic, koreanWithLatinLine, japaneseWithLatinLine
     ] + everyday
 
     // MARK: - Sample screenshots
@@ -157,5 +157,36 @@ struct ScreenCase {
         return ScreenCase(name: "korean-comic", language: "ko", image: screen.image, sends: [
             "강가의 작은 산책로", story, "언제 도착하나?", "1971년 처음 공개"
         ], centered: ["언제 도착하나?", "1971년 처음 공개"])
+    }
+
+    /// On the phone the middle line of a paragraph like this, which is nearly
+    /// all Latin, stayed in Korean and cut the sentence in three. Vision misreads
+    /// it at one of these sizes and misses it at the other.
+    static var koreanWithLatinLine: ScreenCase {
+        let screen = Screen(background: .white)
+        let middle = "SDK(Software Development Kit)를 통"
+        let stories = [
+            "공원 안내 화면은 다른 컴퓨터에서도 \(middle)해 누구나 쉽게 바꿀 수 있다.",
+            "새로 나온 기능은 다른 컴퓨터에서도 \(middle)해 누구나 쉽게 사용할 수 있다."
+        ]
+        for (story, (size, y)) in zip(stories, [(CGFloat(40), CGFloat(120)), (54, 500)]) {
+            let width = Screen.width(middle, size: size, bold: false) + 8
+            screen.paragraph(
+                Screen.wrap(story, width: width, size: size, splitsWords: true), x: 90, y: y, size: size
+            )
+        }
+        return ScreenCase(name: "korean-latin-line", language: "ko", image: screen.image, sends: stories)
+    }
+
+    /// The same in Japanese, where Vision reads the end as "*17".
+    static var japaneseWithLatinLine: ScreenCase {
+        let screen = Screen(background: .white)
+        screen.paragraph([
+            "公園の案内は、ほかのパソコンでも", "SDK(Software Development Kit)を使", "って、だれでも簡単に変えられます。"
+        ], x: 90, y: 120, size: 47)
+        // Vision reads the brackets as wide ones.
+        return ScreenCase(name: "japanese-latin-line", language: "ja", image: screen.image, sends: [
+            "公園の案内は、ほかのパソコンでもSDK（Software Development Kit）を使って、だれでも簡単に変えられます。"
+        ])
     }
 }

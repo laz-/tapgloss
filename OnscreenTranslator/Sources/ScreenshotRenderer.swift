@@ -39,8 +39,11 @@ struct ScreenshotRenderer: Sendable {
         // Cover the old text first, so no patch lands on a finished translation.
         for piece in pieces where piece.translation != nil {
             for line in piece.lines {
-                let pad = max(2, line.fontSize * 0.08)
-                let patch = line.isFlat ? line.ink.insetBy(dx: -pad, dy: -pad) : line.rect.insetBy(dx: -3, dy: -2)
+                if line.isFlat, let (patch, clean) = bitmap.erasing(line) {
+                    context.draw(clean, in: flip(patch))
+                    continue
+                }
+                let patch = line.rect.insetBy(dx: -3, dy: -2)
                 context.setFillColor(line.background.cgColor)
                 context.fill(flip(patch.intersection(canvas)))
             }
