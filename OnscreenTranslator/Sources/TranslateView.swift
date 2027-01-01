@@ -1,7 +1,7 @@
 import PhotosUI
 import SwiftUI
 
-/// Translates a picture chosen, pasted or shared into the app. It starts right
+/// Translates a picture chosen or pasted in the app. It starts right
 /// away and opens the result when it's done.
 struct TranslateView: View {
     @Binding var incoming: IncomingImage?
@@ -197,7 +197,7 @@ struct TranslateView: View {
                 }
                 .frame(maxWidth: .infinity)
             }
-            hint("In Photos and other apps, you can share a picture to TapGloss.", icon: "square.and.arrow.up")
+            hint("In Photos and other apps, you can share one or several pictures to TapGloss.", icon: "square.and.arrow.up")
         }
     }
 

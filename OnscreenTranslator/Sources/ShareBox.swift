@@ -31,9 +31,10 @@ enum ShareBox {
         savesHistory: Bool = AppSettings.savesHistory
     ) {
         guard let shared else { return }
-        for key in [Keys.targetLanguageCode, Keys.ocrLanguages, Keys.understoodLanguages, Keys.declinedLanguages] {
+        for key in [Keys.targetLanguageCode, Keys.ocrLanguages, Keys.understoodLanguages] {
             shared.set(own.string(forKey: key), forKey: key)
         }
+        shared.set(AppSettings.fromDefaults(own).offersLanguages, forKey: Keys.offersLanguages)
         shared.set(savesHistory, forKey: Keys.saveHistory)
     }
 

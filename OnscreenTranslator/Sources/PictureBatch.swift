@@ -83,19 +83,19 @@ final class PictureBatch: ObservableObject {
             targetLanguageCode: settings.targetLanguageCode,
             sourceLanguages: settings.sourceLanguages + [code],
             understoodLanguages: settings.understoodLanguages,
-            declinedLanguages: settings.declinedLanguages
+            offersLanguages: settings.offersLanguages
         )
         retry(code)
     }
 
-    /// Translates these pictures without the language, and doesn't ask again
-    /// for the rest of them.
+    /// Translates these pictures without the language, and stops offering any
+    /// for the rest of the batch.
     func goWithout(_ code: String) {
         settings = AppSettings(
             targetLanguageCode: settings.targetLanguageCode,
             sourceLanguages: settings.sourceLanguages,
             understoodLanguages: settings.understoodLanguages,
-            declinedLanguages: settings.declinedLanguages + [code]
+            offersLanguages: false
         )
         retry(code)
     }
