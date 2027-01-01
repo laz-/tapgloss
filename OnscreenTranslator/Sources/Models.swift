@@ -118,6 +118,8 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
     case unreadableImage
     case noTextFound
     case nothingToTranslate
+    /// The screen is in a language (this code) that isn't turned on.
+    case languageOff(String)
     case renderingFailed
     case appleLanguageUnavailable(String)
     case timedOut(Double)
@@ -133,6 +135,8 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
             "No readable text was found in the screenshot."
         case .nothingToTranslate:
             "Nothing to translate here. If that's wrong, check that the language is on under Translate from in TapGloss settings."
+        case .languageOff(let code):
+            "This looks like \(SupportedLanguage.promptName(forCode: code)). Turn it on under Translate from in TapGloss settings."
         case .renderingFailed:
             "The translated image could not be drawn."
         case .appleLanguageUnavailable(let message):

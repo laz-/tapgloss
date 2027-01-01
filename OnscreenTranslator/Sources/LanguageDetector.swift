@@ -330,7 +330,7 @@ enum LanguageDetector {
         (0x0E00...0x0E7F).contains(scalar.value)
     }
 
-    private static func scriptOf(_ scalar: Unicode.Scalar) -> Script {
+    static func scriptOf(_ scalar: Unicode.Scalar) -> Script {
         let v = scalar.value
         if (0x3040...0x309F).contains(v) { return .hiragana }
         if (0x30A0...0x30FF).contains(v) { return .katakana }

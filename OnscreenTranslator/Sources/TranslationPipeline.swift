@@ -53,6 +53,12 @@ enum ScreenshotTranslator {
 
         await onStage(.recognizing)
         let boxes = try await OCRService().recognizeText(in: source, languageHints: settings.ocrLanguages)
+        // iOS reads most languages even when they weren't asked for, so the text
+        // itself shows when a language is missing.
+        if let language = LanguageFinder.languageToOffer(in: boxes.map(\.text), settings: settings),
+           await engine.status(from: language.code, to: settings.targetLanguageCode) != .unsupported {
+            throw TranslationError.languageOff(language.code)
+        }
         guard !boxes.isEmpty else {
             throw TranslationError.noTextFound
         }

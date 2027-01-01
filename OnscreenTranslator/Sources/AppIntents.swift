@@ -49,19 +49,12 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             settings = settings.withTarget(language.code)
         }
 
-        // iOS ends a background intent after 30 seconds, with an error that
-        // explains nothing. Stop just before that and say what happened.
-        let started = Date()
-        let runSettings = settings
-        let output = try await withTimeLimit(
-            seconds: Self.timeLimit,
-            onTimeout: { TranslationError.timedOut(Self.timeLimit) }
-        ) {
-            try await ScreenshotTranslator.translate(
-                image,
-                settings: runSettings,
-                deadline: started.addingTimeInterval(Self.translationTimeLimit)
-            )
+        let output: TranslationOutput
+        do {
+            output = try await Self.translate(image, settings: settings)
+        } catch TranslationError.languageOff(let code) {
+            settings = try await askAbout(code).withTarget(settings.targetLanguageCode)
+            output = try await Self.translate(image, settings: settings)
         }
         guard let data = output.image.pngData() else {
             throw TranslationError.unreadableImage
@@ -86,6 +79,39 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
             files.append(IntentFile(data: originalData, filename: "\(titles.original).png", type: .png))
         }
         return .result(value: files)
+    }
+
+    /// iOS ends a background intent after 30 seconds, with an error that
+    /// explains nothing. Stop just before that and say what happened.
+    private static func translate(_ image: UIImage, settings: AppSettings) async throws -> TranslationOutput {
+        let started = Date()
+        return try await withTimeLimit(
+            seconds: timeLimit,
+            onTimeout: { TranslationError.timedOut(timeLimit) }
+        ) {
+            try await ScreenshotTranslator.translate(
+                image,
+                settings: settings,
+                deadline: started.addingTimeInterval(translationTimeLimit)
+            )
+        }
+    }
+
+    /// Offers to turn a language on, over the app that's being translated.
+    /// Cancel ends the run. Returns the settings to go on with.
+    private func askAbout(_ code: String) async throws -> AppSettings {
+        let name = SupportedLanguage.promptName(forCode: code)
+        let turnOn = IntentChoiceOption(title: "Turn On \(name)", style: .default)
+        let never = IntentChoiceOption(title: "Don't Ask Again", style: .default)
+        let choice = try await requestChoice(
+            between: [turnOn, never, .cancel],
+            dialog: "This looks like \(name), which is off in TapGloss."
+        )
+        return await MainActor.run {
+            let store = SettingsStore.shared
+            if choice == turnOn { store.turnOn(code) } else { store.stopOffering(code) }
+            return store.snapshot()
+        }
     }
 }
 

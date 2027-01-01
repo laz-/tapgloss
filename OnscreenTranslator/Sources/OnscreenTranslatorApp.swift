@@ -2,7 +2,7 @@ import SwiftUI
 
 @main
 struct OnscreenTranslatorApp: App {
-    @StateObject private var settings = SettingsStore()
+    @StateObject private var settings = SettingsStore.shared
     @StateObject private var history = TranslationHistory.shared
     /// A picture opened from another app's share sheet.
     @State private var incoming: IncomingImage?

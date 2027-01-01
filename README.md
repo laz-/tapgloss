@@ -31,7 +31,8 @@ GitHub.
 
 - **Everything stays in place.** Each translation sits where the original text
   was.
-- **Several languages at once.** Pick the ones you run into.
+- **Several languages at once.** Pick the ones you run into. If a screen is in
+  one you missed, TapGloss offers to turn it on.
 - **History, if you want it.** Search past screens, tap one to flip between the
   translation and the original, or copy the text.
 

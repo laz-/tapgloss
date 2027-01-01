@@ -7,6 +7,14 @@ import UniformTypeIdentifiers
 struct TranslateView: View {
     @Binding var incoming: IncomingImage?
 
+    /// A picture in a language that isn't turned on.
+    private struct Offer {
+        let code: String
+        let image: UIImage
+
+        var name: String { SupportedLanguage.promptName(forCode: code) }
+    }
+
     private struct Translation {
         let original: UIImage
         let output: TranslationOutput
@@ -18,6 +26,7 @@ struct TranslateView: View {
     @State private var source: UIImage?
     @State private var stage: ProcessingStage?
     @State private var errorMessage: String?
+    @State private var offer: Offer?
     @State private var translation: Translation?
     @State private var showsResult = false
 
@@ -30,6 +39,22 @@ struct TranslateView: View {
                     ShortcutSetupCard()
                     chooser
                     preview
+                }
+                .alert("This looks like \(offer?.name ?? "")", isPresented: Binding(
+                    get: { offer != nil },
+                    set: { if !$0 { offer = nil } }
+                ), presenting: offer) { offer in
+                    Button("Turn On \(offer.name)") {
+                        settings.turnOn(offer.code)
+                        retry(offer.image)
+                    }
+                    Button("Don't Ask Again") {
+                        settings.stopOffering(offer.code)
+                        retry(offer.image)
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: { offer in
+                    Text("\(offer.name) is off in Settings, under Translate from.")
                 }
                 .padding()
             }
@@ -147,6 +172,11 @@ struct TranslateView: View {
         Task { await translate(ImageScaler.downscale(image)) }
     }
 
+    private func retry(_ image: UIImage) {
+        stage = .recognizing
+        Task { await translate(image) }
+    }
+
     private func translate(_ image: UIImage) async {
         defer { stage = nil }
         source = image
@@ -159,6 +189,8 @@ struct TranslateView: View {
             if settings.saveHistory {
                 history.save(output, original: image, settings: snapshot)
             }
+        } catch TranslationError.languageOff(let code) {
+            offer = Offer(code: code, image: image)
         } catch {
             errorMessage = error.localizedDescription
         }

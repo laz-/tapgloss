@@ -2,6 +2,9 @@ import Foundation
 
 @MainActor
 final class SettingsStore: ObservableObject {
+    /// Shared with the Shortcut, which can turn a language on while the app is open.
+    static let shared = SettingsStore()
+
     @Published var targetLanguageCode: String {
         didSet { UserDefaults.standard.set(targetLanguageCode, forKey: Keys.targetLanguageCode) }
     }
@@ -24,6 +27,21 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    /// Languages the user doesn't want to be offered again.
+    private(set) var declinedLanguageCodes: [String] {
+        didSet {
+            UserDefaults.standard.set(declinedLanguageCodes.joined(separator: ","), forKey: Keys.declinedLanguages)
+        }
+    }
+
+    func turnOn(_ code: String) {
+        if !sourceLanguageCodes.contains(code) { sourceLanguageCodes.append(code) }
+    }
+
+    func stopOffering(_ code: String) {
+        if !declinedLanguageCodes.contains(code) { declinedLanguageCodes.append(code) }
+    }
+
     @Published var saveHistory: Bool {
         didSet { UserDefaults.standard.set(saveHistory, forKey: Keys.saveHistory) }
     }
@@ -37,6 +55,7 @@ final class SettingsStore: ObservableObject {
         targetLanguageCode = settings.targetLanguageCode
         sourceLanguageCodes = settings.sourceLanguages
         understoodLanguageCodes = settings.understoodLanguages.filter { $0 != settings.targetLanguageCode }
+        declinedLanguageCodes = settings.declinedLanguages
         saveHistory = AppSettings.savesHistory
         includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
     }
@@ -45,7 +64,8 @@ final class SettingsStore: ObservableObject {
         AppSettings(
             targetLanguageCode: targetLanguageCode,
             sourceLanguages: sourceLanguageCodes,
-            understoodLanguages: understoodLanguageCodes
+            understoodLanguages: understoodLanguageCodes,
+            declinedLanguages: declinedLanguageCodes
         )
     }
 }
@@ -56,6 +76,8 @@ struct AppSettings: Sendable {
     let sourceLanguages: [String]
     /// Languages to leave alone. Always includes the target language.
     let understoodLanguages: [String]
+    /// Languages not to offer when a screen turns out to be in them.
+    let declinedLanguages: [String]
 
     var targetLanguage: String { SupportedLanguage.promptName(forCode: targetLanguageCode) }
 
@@ -68,14 +90,21 @@ struct AppSettings: Sendable {
             .filter { seen.insert($0).inserted }
     }
 
-    init(targetLanguageCode: String, sourceLanguages: [String], understoodLanguages: [String]) {
+    init(
+        targetLanguageCode: String, sourceLanguages: [String], understoodLanguages: [String],
+        declinedLanguages: [String] = []
+    ) {
+        self.declinedLanguages = declinedLanguages
         self.targetLanguageCode = targetLanguageCode
         self.sourceLanguages = sourceLanguages.filter { $0 != targetLanguageCode }
         self.understoodLanguages = [targetLanguageCode] + understoodLanguages.filter { $0 != targetLanguageCode }
     }
 
     func withTarget(_ code: String) -> AppSettings {
-        AppSettings(targetLanguageCode: code, sourceLanguages: sourceLanguages, understoodLanguages: understoodLanguages)
+        AppSettings(
+            targetLanguageCode: code, sourceLanguages: sourceLanguages,
+            understoodLanguages: understoodLanguages, declinedLanguages: declinedLanguages
+        )
     }
 
     static func fromDefaults(_ defaults: UserDefaults = .standard) -> AppSettings {
@@ -88,7 +117,8 @@ struct AppSettings: Sendable {
             targetLanguageCode: defaults.string(forKey: Keys.targetLanguageCode)
                 ?? SupportedLanguage.deviceDefault.code,
             sourceLanguages: codes(Keys.ocrLanguages),
-            understoodLanguages: codes(Keys.understoodLanguages)
+            understoodLanguages: codes(Keys.understoodLanguages),
+            declinedLanguages: codes(Keys.declinedLanguages)
         )
     }
 
@@ -104,6 +134,7 @@ enum Keys {
     static let targetLanguageCode = "targetLanguageCode"
     static let ocrLanguages = "ocrLanguages"
     static let understoodLanguages = "understoodLanguages"
+    static let declinedLanguages = "declinedLanguages"
     static let history = "translationHistory"
     static let saveHistory = "saveShortcutRunsToHistory"
     static let includeOriginalInResult = "includeOriginalInResult"
