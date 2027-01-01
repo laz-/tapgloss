@@ -5,8 +5,6 @@ import Translation
 
 @MainActor
 final class TranslationPipelineTests: XCTestCase {
-    /// Offline alignment test: OCR + fake translations + render. No network, no Apple Translation.
-    /// Substitutes an English phrase for every non-target box to stress-test box expansion.
     /// Probe which Apple Translation language pairs are usable on the current
     /// host (simulator or device). Helpful for diagnosing why a real translation
     /// run is skipped.
@@ -36,8 +34,71 @@ final class TranslationPipelineTests: XCTestCase {
         add(attachment)
     }
 
-    func testRendererAlignmentOffline() async throws {
-        try await runOfflineRender(named: "SampleMenu")
+    /// Everything except Apple's translation, which the simulator lacks: read
+    /// the sample screenshot, draw in made-up translations, and read the result
+    /// back. The reader knows Chinese, so the prices ("480円") must be left alone.
+    func testMadeUpTranslationsReplaceTheSourceText() async throws {
+        let source = try sampleMenu()
+        let boxes = try await OCRService().recognizeText(in: source, languageHints: ["ja-JP", "en-US"])
+        let texts = boxes.map(\.text)
+        add(Self.attachment(texts.joined(separator: "\n---\n"), name: "SampleMenu-recognized.txt"))
+
+        let toTranslate = Set(LanguageDetector.indicesToTranslate(in: texts, understood: ["en", "zh-Hans"]))
+        let skipped = Set(texts.indices).subtracting(toTranslate)
+        XCTAssertTrue(skipped.contains { texts[$0].contains("480") }, "The price should not be translated")
+
+        // "抹茶ラテ" isn't used here because Vision misreads its first character.
+        let madeUp = [
+            (source: "本日のメニュー", translation: "Menu for today"),
+            (source: "ブレンドコーヒー", translation: "House coffee"),
+            (source: "バタートースト", translation: "Thick toast"),
+            (source: "いちごのケーキ", translation: "Berry cake")
+        ]
+        var translations = texts.indices.map { toTranslate.contains($0) ? "Sample" : texts[$0] }
+        var expected: [(text: String, rect: CGRect)] = []
+        for entry in madeUp {
+            let index = try XCTUnwrap(
+                texts.firstIndex { $0.contains(entry.source) },
+                "\(entry.source) was not read from the screenshot"
+            )
+            XCTAssertTrue(toTranslate.contains(index), "\(entry.source) should be translated")
+            translations[index] = entry.translation
+            expected.append((entry.translation, boxes[index].rect))
+        }
+
+        let rendered = try ScreenshotRenderer().render(
+            source: source,
+            boxes: boxes,
+            translations: translations,
+            skippedIndices: skipped
+        )
+        let image = XCTAttachment(image: UIImage(cgImage: rendered))
+        image.name = "SampleMenu-made-up-translations.png"
+        image.lifetime = .keepAlways
+        add(image)
+        XCTAssertEqual(rendered.width, source.width)
+        XCTAssertEqual(rendered.height, source.height)
+
+        let readBack = try await OCRService().recognizeText(in: rendered, languageHints: ["en-US", "ja-JP"])
+        add(Self.attachment(readBack.map(\.text).joined(separator: "\n---\n"), name: "SampleMenu-read-back.txt"))
+        for (text, rect) in expected {
+            XCTAssertTrue(
+                readBack.contains { $0.rect.intersects(rect) && $0.text.localizedCaseInsensitiveContains(text) },
+                "\"\(text)\" is not readable where the original text was"
+            )
+        }
+        for entry in madeUp {
+            XCTAssertFalse(readBack.contains { $0.text.contains(entry.source) }, "\(entry.source) still shows")
+        }
+
+        for index in skipped {
+            XCTAssertLessThanOrEqual(
+                try largestDifference(source, rendered, in: boxes[index].rect), 3,
+                "\(texts[index]) was drawn over"
+            )
+        }
+        let coffeeIcon = CGRect(x: 70, y: 885, width: 195, height: 190)
+        XCTAssertLessThanOrEqual(try largestDifference(source, rendered, in: coffeeIcon), 3, "The picture changed")
     }
 
     // MARK: - LanguageDetector unit tests
@@ -210,66 +271,42 @@ final class TranslationPipelineTests: XCTestCase {
         add(diag)
     }
 
-    private func runOfflineRender(named name: String) async throws {
-        let bundle = Bundle(for: Self.self)
-        guard let url = bundle.url(forResource: name, withExtension: "png"),
-              let data = try? Data(contentsOf: url),
-              let image = UIImage(data: data) else {
-            XCTFail("Missing \(name).png in test bundle")
-            return
+    private func sampleMenu() throws -> CGImage {
+        let url = try XCTUnwrap(Bundle(for: Self.self).url(forResource: "SampleMenu", withExtension: "png"))
+        return try XCTUnwrap(UIImage(data: Data(contentsOf: url))?.cgImage)
+    }
+
+    private static func attachment(_ text: String, name: String) -> XCTAttachment {
+        let attachment = XCTAttachment(string: text)
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        return attachment
+    }
+
+    /// Largest difference in any color channel (0...255) between two images
+    /// within `rect`, measured from the top left.
+    private func largestDifference(_ first: CGImage, _ second: CGImage, in rect: CGRect) throws -> Int {
+        func pixels(_ image: CGImage) throws -> [UInt8] {
+            let crop = try XCTUnwrap(image.cropping(to: rect.integral))
+            var bytes = [UInt8](repeating: 0, count: crop.width * crop.height * 4)
+            let drawn = bytes.withUnsafeMutableBytes { buffer -> Bool in
+                guard let context = CGContext(
+                    data: buffer.baseAddress,
+                    width: crop.width,
+                    height: crop.height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: crop.width * 4,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+                ) else { return false }
+                context.draw(crop, in: CGRect(x: 0, y: 0, width: crop.width, height: crop.height))
+                return true
+            }
+            XCTAssertTrue(drawn)
+            return bytes
         }
-
-        let ocrLanguages = ["ja-JP", "en-US"]
-        let understood = ["en"]
-
-        guard let cg = image.cgImage else {
-            XCTFail("Couldn't get CGImage for \(name)")
-            return
-        }
-        let boxes = try await OCRService().recognizeText(in: cg, languageHints: ocrLanguages)
-        XCTAssertFalse(boxes.isEmpty, "OCR found no text in \(name)")
-
-        let texts = boxes.map(\.text)
-        let toTranslate = Set(LanguageDetector.indicesToTranslate(in: texts, understood: understood))
-        // Mix of typical lengths so we exercise: short (fits in original box),
-        // medium (wraps within ceiling), very long (forces ellipsis truncation).
-        let fakes = [
-            "Book ahead",
-            "Enjoy an extra discount",
-            "See the latest offers now and collect your coupon before it runs out",
-            "Limited time",
-            "Save up to 50%"
-        ]
-        let translations: [String] = texts.enumerated().map { index, original in
-            guard toTranslate.contains(index) else { return original }
-            return fakes[index % fakes.count]
-        }
-
-        let renderedCG = try ScreenshotRenderer().render(
-            source: cg,
-            boxes: boxes,
-            translations: translations
-        )
-        let rendered = UIImage(cgImage: renderedCG)
-
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        let outURL = docs.appendingPathComponent("\(name)-offline-rendered.png")
-        try rendered.pngData()?.write(to: outURL)
-        print("ALIGN_TEST_OUTPUT \(outURL.path)")
-
-        let renderedAttachment = XCTAttachment(image: rendered)
-        renderedAttachment.name = "\(name)-offline-rendered.png"
-        renderedAttachment.lifetime = .keepAlways
-        add(renderedAttachment)
-
-        let diagnostics = zip(boxes, translations).enumerated().map { index, pair in
-            let (box, translation) = pair
-            let detected = LanguageDetector.detect(box.text) ?? "?"
-            return "[\(index)] lang=\(detected) rect=\(box.rect) src=\"\(box.text)\" dst=\"\(translation)\""
-        }.joined(separator: "\n")
-        let diagAttachment = XCTAttachment(string: diagnostics)
-        diagAttachment.name = "\(name)-offline-diagnostics.txt"
-        diagAttachment.lifetime = .keepAlways
-        add(diagAttachment)
+        let a = try pixels(first), b = try pixels(second)
+        XCTAssertEqual(a.count, b.count)
+        return zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
     }
 }

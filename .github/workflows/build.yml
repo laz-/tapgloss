@@ -36,12 +36,24 @@ jobs:
             -destination 'platform=iOS Simulator,name=iPhone 16' \
             -derivedDataPath build-sim CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
 
-      - name: Run pure-logic tests
+      - name: Run tests
         shell: bash
         run: |
           xcodebuild test-without-building -project OnscreenTranslator.xcodeproj -scheme OnscreenTranslator \
             -destination 'platform=iOS Simulator,name=iPhone 16' -derivedDataPath build-sim \
-            -only-testing:OnscreenTranslatorTests/LanguageDetectorTests -only-testing:OnscreenTranslatorTests/TranscriptTests -only-testing:OnscreenTranslatorTests/TimeLimitTests -only-testing:OnscreenTranslatorTests/SettingsTests CODE_SIGNING_ALLOWED=NO 2>&1 | tee filter-test.log | tail -25
+            -resultBundlePath tests.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee run-tests.log | grep -E 'error:|^Test Case .*(passed|failed|skipped)|Test skipped|Executed'
+
+      # Includes the sample screenshot with made-up translations drawn in.
+      - name: Save test images
+        if: always()
+        continue-on-error: true
+        run: xcrun xcresulttool export attachments --path tests.xcresult --output-path test-images
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-images
+          path: test-images
 
       - name: Screenshot setup and the main screen
         continue-on-error: true
@@ -90,5 +102,5 @@ jobs:
           name: logs
           path: |
             test.log
-            filter-test.log
+            run-tests.log
             build.log
