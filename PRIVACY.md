@@ -53,13 +53,14 @@ app open websites, such as GitHub, that have their own privacy policies.
 and iOS versions, your iPhone's model, your language settings and any error
 message. Nothing goes to the developer until you send it yourself.
 
-- **By email:** the developer receives the report and your email address, and
-  uses them only to answer you and fix the problem. The original and translated
+- **By email:** the developer receives the report, the name you enter (a nickname
+  is fine) and your email address, and uses them only to answer you and fix the
+  problem. The original and translated
   pictures are attached only if you turn that on. The mailbox is run by Google
   (Gmail). Write to the same address to have your report deleted.
 - **On GitHub:** the app opens a form on github.com with the report filled in.
   GitHub receives it when the form opens, and it becomes public when you submit
-  it. The app doesn't add any pictures or text from them.
+  it. The app doesn't add your name, any pictures or text from them.
 
 ## Changes and questions
 
