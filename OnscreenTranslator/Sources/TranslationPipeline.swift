@@ -48,7 +48,13 @@ enum BoxTranslator {
 
         var output = texts
         var unchangedCount = 0
-        for (offset, originalIndex) in toTranslate.enumerated() where offset < translated.count {
+        for (offset, originalIndex) in toTranslate.enumerated() {
+            guard offset < translated.count else {
+                // A short response leaves this region in the original language;
+                // include it in the partial-failure warning.
+                unchangedCount += 1
+                continue
+            }
             output[originalIndex] = translated[offset]
             if translated[offset] == texts[originalIndex] { unchangedCount += 1 }
         }
