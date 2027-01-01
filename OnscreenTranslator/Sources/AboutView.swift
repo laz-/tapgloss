@@ -4,6 +4,8 @@ enum AppInfo {
     static let source = URL(string: "https://github.com/laz-/tapgloss")!
     static let privacyPolicy = URL(string: "https://github.com/laz-/tapgloss/blob/main/PRIVACY.md")!
     static let support = URL(string: "https://github.com/laz-/tapgloss/blob/main/SUPPORT.md")!
+    /// Where private reports go. Also in SUPPORT.md and PRIVACY.md.
+    static let supportEmail = "tapgloss.official@gmail.com"
     static let original = URL(string: "https://github.com/yeshengliu/OnscreenTranslator")!
 
     static var version: String {
@@ -21,6 +23,8 @@ enum AppInfo {
 }
 
 struct AboutView: View {
+    @State private var report: ProblemReport?
+
     var body: some View {
         List {
             Section {
@@ -32,6 +36,7 @@ struct AboutView: View {
             Section {
                 Link("Privacy policy", destination: AppInfo.privacyPolicy)
                 Link("Support", destination: AppInfo.support)
+                Button("Report a Problem") { report = ProblemReport() }
                 Link("Source code", destination: AppInfo.source)
             }
 
@@ -44,6 +49,7 @@ struct AboutView: View {
                 Text("TapGloss is derived from OnscreenTranslator by Yesheng Liu.")
             }
         }
+        .sheet(item: $report) { ReportView(report: $0) }
         .navigationTitle("About")
         .navigationBarTitleDisplayMode(.inline)
     }

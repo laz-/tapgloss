@@ -1,14 +1,22 @@
 # TapGloss support
 
-Report a problem or ask a question in
-[GitHub Issues](https://github.com/laz-/tapgloss/issues/new). You need a free
-GitHub account.
+In the app, open the translation and choose **Report a Problem** from the menu
+at the top, or use Settings → About. It fills in your app version, iPhone model,
+iOS version and languages, and shows you everything before you send it.
 
-Issues are public. Before you attach a screenshot, remove names, messages,
-addresses and anything else private.
+**If the Shortcut gave you a bad result**, swipe to the original in Quick Look,
+share it to TapGloss, and report the problem from there.
 
-It helps to include your iPhone model, iOS version, the app version from
-Settings → About, the two languages, and the exact error message.
+You can also write to:
+
+- **Email:** [tapgloss.official@gmail.com](mailto:tapgloss.official@gmail.com).
+  Only the developer reads it.
+- **[GitHub Issues](https://github.com/laz-/tapgloss/issues/new/choose):** you
+  need a free GitHub account, and issues are public. Before you attach a
+  screenshot, remove names, messages, addresses and anything else private.
+
+If you write one yourself, include your iPhone model, iOS version, the app
+version from Settings → About, the two languages, and the exact error message.
 
 ## Common problems
 

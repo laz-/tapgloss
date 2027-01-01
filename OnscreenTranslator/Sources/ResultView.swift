@@ -15,6 +15,9 @@ struct ResultView: View {
     let originalText: String?
     /// Says that part of the screen couldn't be translated.
     var note: String?
+    /// For a problem report.
+    var languagePair: String?
+    var translatedOn: Date?
 
     private enum Version: String, CaseIterable {
         case translated = "Translated"
@@ -24,6 +27,7 @@ struct ResultView: View {
 
     @State private var version = Version.translated
     @State private var saveMessage: String?
+    @State private var report: ProblemReport?
     @State private var copied: String?
     @State private var translatedAnalysis: ImageAnalysis?
     @State private var originalAnalysis: ImageAnalysis?
@@ -86,7 +90,19 @@ struct ResultView: View {
                     }
                 }
             }
+            ToolbarItem(placement: .secondaryAction) {
+                Button("Report a Problem", systemImage: "exclamationmark.bubble") {
+                    report = ProblemReport(
+                        languagePair: languagePair,
+                        translatedOn: translatedOn,
+                        message: note,
+                        original: original,
+                        translated: translated
+                    )
+                }
+            }
         }
+        .sheet(item: $report) { ReportView(report: $0) }
         .alert(saveMessage ?? "", isPresented: Binding(
             get: { saveMessage != nil },
             set: { if !$0 { saveMessage = nil } }

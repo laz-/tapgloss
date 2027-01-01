@@ -19,7 +19,9 @@ struct HistoryDetailView: View {
                     translated: translated,
                     original: original,
                     translatedText: record.translatedText,
-                    originalText: record.originalText
+                    originalText: record.originalText,
+                    languagePair: record.languagePair,
+                    translatedOn: record.createdAt
                 )
             } else {
                 ProgressView()

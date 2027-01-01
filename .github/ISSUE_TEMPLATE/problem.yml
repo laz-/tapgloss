@@ -1,0 +1,24 @@
+# The app fills in "description" and "details" by their IDs (ReportLink in
+# ProblemReport.swift), so keep the IDs and this file's name.
+name: Report a problem
+description: Something in TapGloss doesn't work, or a screen is translated badly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Everything here is public.** Before you add a screenshot, remove names, messages, addresses and anything else private. To report something privately, write to tapgloss.official@gmail.com.
+  - type: textarea
+    id: description
+    attributes:
+      label: What went wrong?
+      description: What did you see, and what did you expect? If there was an error, include its exact words.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Version and languages
+      description: The app fills this in with "Report a Problem". Otherwise, add the version from Settings → About, your iPhone model, your iOS version and the two languages.
+    validations:
+      required: true

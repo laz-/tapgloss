@@ -18,6 +18,7 @@ struct TranslateView: View {
     private struct Translation {
         let original: UIImage
         let output: TranslationOutput
+        let languagePair: String?
     }
 
     @EnvironmentObject private var settings: SettingsStore
@@ -26,6 +27,9 @@ struct TranslateView: View {
     @State private var source: UIImage?
     @State private var stage: ProcessingStage?
     @State private var errorMessage: String?
+    /// The picture behind `errorMessage`, if one was opened.
+    @State private var failedImage: UIImage?
+    @State private var report: ProblemReport?
     @State private var offer: Offer?
     @State private var translation: Translation?
     @State private var showsResult = false
@@ -70,7 +74,8 @@ struct TranslateView: View {
                         original: translation.original,
                         translatedText: translation.output.translatedText,
                         originalText: translation.output.originalText,
-                        note: translation.output.partialFailureNote
+                        note: translation.output.partialFailureNote,
+                        languagePair: translation.languagePair
                     )
                 }
             }
@@ -89,11 +94,15 @@ struct TranslateView: View {
             .alert("Couldn't translate", isPresented: Binding(
                 get: { errorMessage != nil },
                 set: { if !$0 { errorMessage = nil } }
-            )) {
+            ), presenting: errorMessage) { message in
+                Button("Report a Problem") {
+                    report = ProblemReport(message: message, original: failedImage)
+                }
                 Button("OK", role: .cancel) {}
-            } message: {
-                Text(errorMessage ?? "")
+            } message: { message in
+                Text(message)
             }
+            .sheet(item: $report) { ReportView(report: $0) }
         }
     }
 
@@ -209,6 +218,7 @@ struct TranslateView: View {
         showsResult = false
         showsSetup = false
         guard let image = next.image else {
+            failedImage = nil
             errorMessage = "That picture couldn't be opened."
             return
         }
@@ -228,7 +238,11 @@ struct TranslateView: View {
         let snapshot = settings.snapshot()
         do {
             let output = try await ScreenshotTranslator.translate(image, settings: snapshot) { stage = $0 }
-            translation = Translation(original: image, output: output)
+            translation = Translation(
+                original: image,
+                output: output,
+                languagePair: output.languagePair(for: snapshot)
+            )
             showsResult = true
             if settings.saveHistory {
                 history.save(output, original: image, settings: snapshot)
@@ -236,6 +250,7 @@ struct TranslateView: View {
         } catch TranslationError.languageOff(let code) {
             offer = Offer(code: code, image: image)
         } catch {
+            failedImage = image
             errorMessage = error.localizedDescription
         }
     }
