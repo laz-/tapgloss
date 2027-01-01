@@ -12,6 +12,7 @@ struct ReportView: View {
     @Environment(\.openURL) private var openURL
     @State private var problem = ""
     @State private var name = ""
+    @FocusState private var isNaming: Bool
     @State private var attachesPictures = false
     @StateObject private var mail: MailAttempt
     @State private var mailScreenFailed = false
@@ -127,6 +128,7 @@ struct ReportView: View {
         Section {
             LabeledContent("Your name") {
                 TextField("Name or nickname", text: $name)
+                    .focused($isNaming)
                     .textContentType(.name)
                     .textInputAutocapitalization(.words)
                     .multilineTextAlignment(.trailing)
@@ -148,7 +150,6 @@ struct ReportView: View {
                 }
             }
             Button("Email the Developer", systemImage: "envelope", action: sendEmail)
-                .disabled(trimmedName.isEmpty)
             if report.hasPictures, !canAttach {
                 Button("Save the Pictures", systemImage: "square.and.arrow.down") {
                     Task { await savePictures() }
@@ -188,7 +189,9 @@ struct ReportView: View {
     }
 
     private func sendEmail() {
-        if canAttach, attachesPictures {
+        if trimmedName.isEmpty {
+            isNaming = true
+        } else if canAttach, attachesPictures {
             mail.open()
         } else {
             openMailApp()
