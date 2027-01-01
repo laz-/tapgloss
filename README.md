@@ -27,9 +27,10 @@ You need an iPhone with iOS 26 or later. TapGloss isn't on the App Store yet,
 so for now you can:
 
 - **Sideload it.** Sign in to GitHub, open the latest passing
-  [build of main](../../actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess),
-  download **ipa** and unzip it to get `TapGloss.ipa`. It's unsigned, so
-  install it with a tool that signs apps, such as SideStore.
+  [latest successful build of main](https://github.com/laz-/tapgloss/actions/workflows/build.yml?query=branch%3Amain+is%3Asuccess),
+  open the run and download the **ipa** artifact. Extract the ZIP to get
+  `TapGloss.ipa`. It's unsigned, so install it with a tool that signs apps,
+  such as SideStore.
 - **Build it.** See [Development](#development).
 
 ## Set it up
