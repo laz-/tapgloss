@@ -6,6 +6,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # For scripts/check-translations.
+    SWIFT_EMIT_LOC_STRINGS: YES
     # Only for builds made by hand. CI takes both from scripts/app-version.
     MARKETING_VERSION: "0"
     CURRENT_PROJECT_VERSION: "1"
@@ -73,6 +75,8 @@ targets:
       - path: ShareExtension
       - path: OnscreenTranslator/Resources/PrivacyInfo.xcprivacy
         buildPhase: resources
+      - path: OnscreenTranslator/Resources/Localizable.xcstrings
+      - path: OnscreenTranslator/Resources/InfoPlist.xcstrings
       - path: OnscreenTranslator/Sources
         includes:
           - AppleLanguage.swift

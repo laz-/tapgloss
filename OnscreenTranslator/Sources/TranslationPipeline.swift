@@ -31,11 +31,17 @@ extension TranslationOutput {
     }
 }
 
-enum ProcessingStage: String, Sendable {
-    case recognizing = "Reading the text…"
-    case downloading = "Downloading the language…"
-    case translating = "Translating…"
-    case rendering = "Drawing the result…"
+enum ProcessingStage: Sendable {
+    case recognizing, downloading, translating, rendering
+
+    var title: String {
+        switch self {
+        case .recognizing: String(localized: "Reading the text…")
+        case .downloading: String(localized: "Downloading the language…")
+        case .translating: String(localized: "Translating…")
+        case .rendering: String(localized: "Drawing the result…")
+        }
+    }
 }
 
 /// From screenshot to translated screenshot, for both the Shortcut and the app.
@@ -147,7 +153,7 @@ enum BoxTranslator {
         let unchangedRatio = attempted > 0 ? Double(unchangedCount) / Double(attempted) : 0
         let note: String?
         if attempted >= 5, unchangedRatio > 0.2 {
-            note = "\(unchangedCount) of \(attempted) text regions could not be translated and were left in the original language."
+            note = String(localized: "\(unchangedCount) of \(attempted) text regions could not be translated and were left in the original language.")
         } else {
             note = nil
         }

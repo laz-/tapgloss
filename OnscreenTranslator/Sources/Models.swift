@@ -128,21 +128,21 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
     var errorDescription: String? {
         switch self {
         case .missingImage:
-            "No screenshot was provided."
+            String(localized: "No screenshot was provided.")
         case .unreadableImage:
-            "The screenshot could not be decoded."
+            String(localized: "The screenshot could not be decoded.")
         case .noTextFound:
-            "No readable text was found in the screenshot."
+            String(localized: "No readable text was found in the screenshot.")
         case .nothingToTranslate:
-            "Nothing to translate here. If that's wrong, check that the language is on under Translate from in TapGloss settings."
+            String(localized: "Nothing to translate here. If that's wrong, check that the language is on under Translate from in TapGloss settings.")
         case .languageOff(let code):
-            "This looks like \(AppleLanguage.name(for: code)). Turn it on under Translate from in TapGloss settings."
+            String(localized: "This looks like \(AppleLanguage.nameInSentence(for: code)). Turn it on under Translate from in TapGloss settings.")
         case .renderingFailed:
-            "The translated image could not be drawn."
+            String(localized: "The translated image could not be drawn.")
         case .appleLanguageUnavailable(let message):
             message
         case .timedOut(let seconds):
-            "Translation timed out after \(Int(seconds)) seconds."
+            String(localized: "Translation timed out after \(Int(seconds)) seconds.")
         case .requestFailed(let message):
             message
         }
@@ -150,6 +150,6 @@ enum TranslationError: LocalizedError, CustomLocalizedStringResourceConvertible 
 
     /// Shortcuts shows this text. Without it, it only says "unknown error".
     var localizedStringResource: LocalizedStringResource {
-        "\(errorDescription ?? "Translation failed.")"
+        "\(errorDescription ?? String(localized: "Translation failed."))"
     }
 }

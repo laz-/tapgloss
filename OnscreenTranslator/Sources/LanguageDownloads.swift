@@ -105,7 +105,7 @@ final class LanguageDownloads: ObservableObject {
         } catch let error where error is CancellationError || (error as? CocoaError)?.code == .userCancelled {
             // Closing Apple's sheet isn't a failure.
         } catch {
-            let message = "\(AppleLanguage.name(for: id)) didn't download. \(error.localizedDescription)"
+            let message = String(localized: "\(AppleLanguage.name(for: id)) didn't download. \(error.localizedDescription)")
             errorMessage = message
             answer = .failed(message)
         }
@@ -227,13 +227,13 @@ struct DownloadHint: View {
     @ObservedObject private var downloads = LanguageDownloads.shared
 
     private var awaited: String? {
-        let names = downloads.recentlyAwaited.map(AppleLanguage.name)
-        return names.isEmpty ? nil : names.formatted(.list(type: .and).locale(Locale(identifier: "en_US")))
+        let names = downloads.recentlyAwaited.map { AppleLanguage.nameInSentence(for: $0) }
+        return names.isEmpty ? nil : names.formatted(.list(type: .and).locale(.ofInterface))
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Apple's download sheet also lists \(AppleLanguage.name(for: settings.target)), even if you already have it. Tap either arrow once to download what's missing.")
+            Text("Apple's download sheet also lists \(AppleLanguage.nameInSentence(for: settings.target)), even if you already have it. Tap either arrow once to download what's missing.")
             if let awaited {
                 Text("If you started downloading \(awaited), TapGloss adds it when the download is done.")
             }
@@ -268,7 +268,7 @@ struct AddLanguagePage: View {
                 }
             } header: {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("To translate into \(AppleLanguage.name(for: settings.target)).")
+                    Text("To translate into \(AppleLanguage.nameInSentence(for: settings.target)).")
                     DownloadHint()
                     if let errorMessage = downloads.errorMessage {
                         Text(errorMessage)

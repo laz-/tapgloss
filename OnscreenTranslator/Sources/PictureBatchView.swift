@@ -20,7 +20,7 @@ struct PictureBatchView: View {
     }
 
     private var title: String {
-        batch.pictures.count == 1 ? "Translation" : "\(page + 1) of \(batch.pictures.count)"
+        batch.pictures.count == 1 ? String(localized: "Translation") : String(localized: "\(page + 1) of \(batch.pictures.count)")
     }
 
     private var current: PictureBatch.Result? {
@@ -149,7 +149,9 @@ private struct PicturePage: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             if case .done(let result) = picture.state {
-                Text(result.note ?? (showsOriginal ? "Original. Tap to see the translation." : "Tap to see the original."))
+                Text(result.note ?? (showsOriginal
+                    ? String(localized: "Original. Tap to see the translation.")
+                    : String(localized: "Tap to see the original.")))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
@@ -171,15 +173,15 @@ private struct PicturePage: View {
         case .done:
             EmptyView()
         case .waiting:
-            label("Waiting…")
+            label(String(localized: "Waiting…"))
         case .working(let stage):
-            label(stage.rawValue, isWorking: true)
+            label(stage.title, isWorking: true)
         case .failed(let message):
             card { Text(message) }
         case .languageOff(let code):
             let name = AppleLanguage.name(for: code)
             card {
-                Text("This looks like \(name), which is off in TapGloss.")
+                Text("This looks like \(AppleLanguage.nameInSentence(for: code)), which is off in TapGloss.")
                 Button("Turn On \(name)") { onTurnOn(code) }
                     .buttonStyle(.borderedProminent)
                 Button("Translate Without It") { onGoWithout(code) }
@@ -223,7 +225,7 @@ private struct MemoryNote: View {
                 task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &count)
             }
         }
-        return "Test build: memory peak \(info.ledger_phys_footprint_peak >> 20) MB, \(os_proc_available_memory() >> 20) MB left"
+        return "Test build: memory peak \(info.ledger_phys_footprint_peak >> 20) MB, \(os_proc_available_memory() >> 20) MB left" // Not translated
     }
 
     var body: some View {

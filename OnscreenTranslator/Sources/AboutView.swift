@@ -5,7 +5,7 @@ enum AppInfo {
     static let privacyPolicy = URL(string: "https://github.com/laz-/tapgloss/blob/main/PRIVACY.md")!
     static let support = URL(string: "https://github.com/laz-/tapgloss/blob/main/SUPPORT.md")!
     /// Where private reports go. Also in SUPPORT.md and PRIVACY.md.
-    static let supportEmail = "tapgloss.official@gmail.com"
+    static let supportEmail = "tapgloss.official@gmail.com" // Not translated
     static let original = URL(string: "https://github.com/yeshengliu/OnscreenTranslator")!
 
     /// The date and the build number, such as "270115 (97)". See scripts/app-version.
@@ -59,7 +59,7 @@ struct AboutView: View {
 private struct LicenseView: View {
     var body: some View {
         ScrollView {
-            Text(AppInfo.license ?? "MIT License. The full text is in the source code.")
+            Text(AppInfo.license ?? String(localized: "MIT License. The full text is in the source code."))
                 .font(.footnote)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)

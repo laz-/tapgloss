@@ -183,7 +183,7 @@ enum ParagraphMerger {
     }
 
     private static func endsInHyphen(_ text: String) -> Bool {
-        guard let last = text.last, "-‐\u{AD}".contains(last) else { return false }
+        guard let last = text.last, "-‐\u{AD}".contains(last) else { return false } // Not translated
         return text.dropLast().last?.isLetter == true
     }
 

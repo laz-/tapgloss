@@ -44,8 +44,10 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
 
         var settings = AppSettings.fromDefaults()
         if let override = targetLanguage?.trimmingCharacters(in: .whitespacesAndNewlines), !override.isEmpty {
-            guard let language = SupportedLanguage.match(override) else {
-                throw TranslationError.requestFailed("\"\(override)\" isn't a language this app can translate into.")
+            guard let language = SupportedLanguage.match(typed: override) else {
+                throw TranslationError.requestFailed(
+                    String(localized: "\"\(override)\" isn't a language this app can translate into.")
+                )
             }
             // Keeps the chosen variant when only the language is named.
             if override.contains("-") {
@@ -113,7 +115,7 @@ struct TranslateCurrentScreenshotIntent: AppIntent {
         let never = IntentChoiceOption(title: "Don't Ask Again", style: .default)
         let choice = try await requestChoice(
             between: [turnOn, never, .cancel],
-            dialog: "This looks like \(name), which is off in TapGloss."
+            dialog: "This looks like \(AppleLanguage.nameInSentence(for: id)), which is off in TapGloss."
         )
         return await MainActor.run {
             let store = SettingsStore.shared

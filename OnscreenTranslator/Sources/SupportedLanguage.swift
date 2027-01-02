@@ -78,6 +78,16 @@ struct SupportedLanguage: Identifiable, Hashable, Sendable {
         }
     }
 
+    /// Like `match`, and also knows the names TapGloss's menus show, such as
+    /// "Coreano" when those are in Spanish.
+    static func match(typed text: String) -> SupportedLanguage? {
+        func key(_ name: String) -> String {
+            name.trimmingCharacters(in: .whitespacesAndNewlines)
+                .folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: .ofInterface)
+        }
+        return match(text) ?? all.first { key(AppleLanguage.name(for: $0.code)) == key(text) }
+    }
+
     /// The phone's own language, when it can be translated into.
     static var deviceDefault: SupportedLanguage {
         Locale.preferredLanguages.lazy.compactMap { match($0) }.first

@@ -66,8 +66,8 @@ struct SetupView: View {
     private var needsLanguage: Bool { settings.snapshot().sourceLanguages.isEmpty }
 
     private var continueTitle: String {
-        if needsLanguage { return "Choose a language to translate" }
-        return step == .history ? "Done" : "Continue"
+        if needsLanguage { return String(localized: "Choose a language to translate") }
+        return step == .history ? String(localized: "Done") : String(localized: "Continue")
     }
 
     private var continueButton: some View {
@@ -283,7 +283,7 @@ struct ShortcutInstructions: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func step(_ icon: String, _ title: String, detail: String? = nil) -> some View {
+    private func step(_ icon: String, _ title: LocalizedStringKey, detail: LocalizedStringKey? = nil) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon)
                 .font(.body)

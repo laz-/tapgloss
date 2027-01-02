@@ -43,9 +43,9 @@ private struct SettingsView: View {
 
     private func summary(_ codes: [String]) -> String {
         switch codes.count {
-        case 0: "None"
+        case 0: String(localized: "None")
         case 1...2: codes.map(AppleLanguage.name).joined(separator: ", ")
-        default: "\(codes.count) selected"
+        default: String(localized: "\(codes.count) selected")
         }
     }
 
