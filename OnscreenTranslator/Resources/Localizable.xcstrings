@@ -1309,7 +1309,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apple의 다운로드 화면에는 이미 있는 언어(%@)도 함께 표시됩니다. 아무 화살표나 한 번 탭하면 필요한 언어가 다운로드됩니다."
+            "value" : "이미 있는 언어라도 Apple의 다운로드 화면에 %@ 항목이 함께 표시됩니다. 아무 화살표나 한 번 탭하면 필요한 언어가 다운로드됩니다."
           }
         },
         "pt-BR" : {
@@ -2561,7 +2561,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dieser Bildschirm konnte nicht übersetzt werden (Zielsprache: %@)."
+            "value" : "Dieser Bildschirm konnte nicht übersetzt werden. Zielsprache: %@."
           }
         },
         "es" : {
@@ -2585,7 +2585,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 화면을 번역하지 못했습니다(번역어: %@)."
+            "value" : "이 화면을 번역하지 못했습니다. 번역어: %@."
           }
         },
         "pt-BR" : {
@@ -3153,7 +3153,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Télécharger les langues"
+            "value" : "Téléchargements"
           }
         },
         "ja" : {
@@ -4012,7 +4012,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Wenn du den Ladevorgang gestartet hast (%@), fügt TapGloss die Sprache hinzu, sobald er abgeschlossen ist."
+            "value" : "Wenn du den Ladevorgang für „%@“ gestartet hast, fügt TapGloss die Sprache hinzu, sobald er abgeschlossen ist."
           }
         },
         "es" : {
@@ -4024,7 +4024,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Si vous avez lancé le téléchargement (%@), TapGloss ajoutera la langue une fois celui-ci terminé."
+            "value" : "Si vous avez lancé le téléchargement de « %@ », TapGloss ajoutera la langue une fois celui-ci terminé."
           }
         },
         "ja" : {
@@ -4036,7 +4036,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다운로드를 시작했다면(%@), 완료되었을 때 TapGloss가 추가합니다."
+            "value" : "%@ 다운로드를 시작했다면, 완료되었을 때 TapGloss가 추가합니다."
           }
         },
         "pt-BR" : {
@@ -4830,7 +4830,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parece configurado"
+            "value" : "Parece configurada"
           }
         },
         "fr" : {
@@ -4854,7 +4854,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parece configurado"
+            "value" : "Parece configurada"
           }
         },
         "vi" : {
@@ -5811,13 +5811,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Per Tastendruck übersetzen"
+            "value" : "Schnellübersetzung"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Traducción con un toque"
+            "value" : "Traducción rápida"
           }
         },
         "fr" : {
@@ -5841,13 +5841,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tradução com um toque"
+            "value" : "Tradução rápida"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dịch bằng một lần nhấn"
+            "value" : "Dịch nhanh"
           }
         },
         "zh-Hans" : {
@@ -6982,7 +6982,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Recordarme que lo configure"
+            "value" : "Recordarme que la configure"
           }
         },
         "fr" : {
@@ -7730,13 +7730,13 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Übersetzen per Tastendruck einrichten"
+            "value" : "Schnellübersetzung einrichten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar la traducción con un toque"
+            "value" : "Configurar la traducción rápida"
           }
         },
         "fr" : {
@@ -7760,13 +7760,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Configurar a tradução com um toque"
+            "value" : "Configurar a tradução rápida"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Thiết lập dịch bằng một lần nhấn"
+            "value" : "Thiết lập dịch nhanh"
           }
         },
         "zh-Hans" : {
@@ -11048,19 +11048,19 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Willkommen bei TapGloss"
+            "value" : "Willkommen"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Te damos la bienvenida a TapGloss"
+            "value" : "Empieza con TapGloss"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bienvenue dans TapGloss"
+            "value" : "Bienvenue"
           }
         },
         "ja" : {
@@ -11078,13 +11078,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boas-vindas ao TapGloss"
+            "value" : "Boas-vindas"
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Chào mừng bạn đến với TapGloss"
+            "value" : "Chào mừng bạn"
           }
         },
         "zh-Hans" : {

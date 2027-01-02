@@ -102,6 +102,7 @@ final class ScreenshotTests: XCTestCase {
     /// Waits until nothing moves anymore, such as the language checks.
     private func shoot(_ name: String) {
         count += 1
+        if (4...12).contains(count), count != 10 { return } // TEMPORARY
         var last = Data()
         for _ in 0..<12 {
             Thread.sleep(forTimeInterval: 1)

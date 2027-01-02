@@ -145,6 +145,8 @@ struct ResultView: View {
             Label(copied == title ? String(localized: "Copied") : title,
                   systemImage: copied == title ? "checkmark" : "doc.on.doc")
                 .font(.subheadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

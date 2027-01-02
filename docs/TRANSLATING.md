@@ -36,6 +36,7 @@ order of words differs. Put a language's name into a sentence with
 - Use the same word for the same thing everywhere. "Translate from" in an error
   message has to match the heading in Settings.
 - Be as formal as Apple is: German "du", French "vous", Spanish "tú".
+- Keep the title of a screen under about 20 letters. iOS cuts off longer ones.
 - To see whether everything fits, start **Run workflow** on the
   [screenshots](https://github.com/laz-/tapgloss/actions/workflows/screenshots.yml)
   page. It photographs every screen in every language.
