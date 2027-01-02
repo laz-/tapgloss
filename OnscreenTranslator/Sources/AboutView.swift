@@ -38,6 +38,7 @@ struct AboutView: View {
                 Link("Privacy policy", destination: AppInfo.privacyPolicy)
                 Link("Support", destination: AppInfo.support)
                 Button("Report a Problem") { report = ProblemReport() }
+                    .accessibilityIdentifier("reportProblem")
                 Link("Source code", destination: AppInfo.source)
             }
 

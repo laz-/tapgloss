@@ -3,6 +3,7 @@
 
     scripts/check-translations                      source code and translations
     scripts/check-translations --compiled FOLDER    also what Xcode found in them
+    scripts/check-translations --languages          only lists the languages
 
 Runs anywhere. The second form needs Xcode's build folder and is what CI uses.
 docs/TRANSLATING.md says how to add or change text and how to add a language.
@@ -20,14 +21,10 @@ SOURCES = [ROOT / "OnscreenTranslator/Sources", ROOT / "ShareExtension"]
 # Files with names, patterns, or text that only the developer reads. Elsewhere, a
 # line of code can say "// Not translated".
 SKIPPED_FILES = {"ProblemReport.swift", "ResultTitles.swift", "SupportedLanguage.swift"}
-SKIPPED = {"TapGloss", "OnscreenTranslator"}
+SKIPPED = {"TapGloss", "OnscreenTranslator", "%@"}
 
 PLACEHOLDER = re.compile(r"%(?:\d+\$)?(?:lld|ld|d|lf|f|@)|\$\{\w+\}")
 LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
-
-
-def without_numbers(placeholder):
-    return re.sub(r"\d+\$", "", placeholder)
 
 
 def skeleton(text):
@@ -82,44 +79,61 @@ def shown_texts():
                         yield f"{file.relative_to(ROOT)}:{number}", text
 
 
+def values(localization):
+    """One text, or several for the phrases that Siri listens for."""
+    unit = localization.get("stringUnit") or localization.get("stringSet") or {}
+    done = unit.get("state") == "translated"
+    return [value for value in unit.get("values", [unit.get("value", "")]) if done and value.strip()]
+
+
+def translated_languages(catalogs):
+    entries = [entry for catalog in catalogs.values() for entry in catalog["strings"].values()]
+    return sorted({language for entry in entries for language in entry.get("localizations", {})} - {"en"})
+
+
 def check_catalogs(catalogs):
     """Every text has every language, with the same inserted values."""
-    languages = {
-        language
-        for catalog in catalogs.values()
-        for entry in catalog["strings"].values()
-        for language in entry.get("localizations", {})
-    } - {"en"}
+    def inserted(texts):
+        return Counter(re.sub(r"\d+\$", "", found) for text in texts for found in PLACEHOLDER.findall(text))
+
+    languages = translated_languages(catalogs)
     for name, catalog in catalogs.items():
         for key, entry in catalog["strings"].items():
-            if entry.get("shouldTranslate") is False:
+            if key in SKIPPED or entry.get("shouldTranslate") is False:
                 continue
-            units = {
-                language: value.get("stringUnit", {})
-                for language, value in entry.get("localizations", {}).items()
-            }
-            expected = Counter(map(without_numbers, PLACEHOLDER.findall(units.get("en", {}).get("value", key))))
-            for language in sorted(languages):
-                unit = units.get(language, {})
-                if not unit.get("value", "").strip() or unit.get("state") != "translated":
-                    yield f"{name}: no {language} translation of {key!r}"
-                elif Counter(map(without_numbers, PLACEHOLDER.findall(unit["value"]))) != expected:
-                    yield f"{name}: the {language} translation of {key!r} inserts other values: {unit['value']!r}"
+            localizations = entry.get("localizations", {})
+            english = values(localizations.get("en", {})) or [key]
+            for language in languages:
+                texts = values(localizations.get(language, {}))
+                if len(texts) != len(english):
+                    yield f"{name}.xcstrings: no {language} translation of {key!r}"
+                elif inserted(texts) != inserted(english):
+                    yield f"{name}.xcstrings: the {language} translation of {key!r} inserts other values: {texts}"
 
 
 def compiled_texts(folder):
     """What Xcode found to translate, by table."""
     found = {}
     for file in Path(folder).rglob("*.stringsdata"):
-        for table, entries in json.loads(file.read_text()).get("tables", {}).items():
-            found.setdefault(table, set()).update(entry["key"] for entry in entries)
+        content = json.loads(file.read_text())
+        if Path(content["source"]).parent not in SOURCES:
+            continue
+        for table, entries in content["tables"].items():
+            found.setdefault(table, set()).update({entry["key"] for entry in entries} - SKIPPED)
     return found
 
 
 def main():
     catalogs = {path.stem: json.loads(path.read_text()) for path in CATALOGS}
+    if "--languages" in sys.argv:
+        return print(*translated_languages(catalogs))
     problems = list(check_catalogs(catalogs))
-    known = {skeleton(key) for catalog in catalogs.values() for key in catalog["strings"]}
+    known = {
+        skeleton(text)
+        for catalog in catalogs.values()
+        for key, entry in catalog["strings"].items()
+        for text in [key, *values(entry.get("localizations", {}).get("en", {}))]
+    }
     shown = list(shown_texts())
     problems += [f"{place}: {text!r} isn't in Localizable.xcstrings" for place, text in shown
                  if text not in known]
@@ -133,8 +147,11 @@ def main():
             problems += [f"{table}.xcstrings lacks this exact text: {key!r}" for key in sorted(keys - set(listed))]
             problems += [f"{table}.xcstrings has a text the app no longer uses: {key!r}"
                          for key, entry in sorted(listed.items())
-                         if key not in keys and entry.get("extractionState") != "manual"]
+                         if key not in keys | SKIPPED and entry.get("extractionState") != "manual"]
         compiled = {skeleton(key) for keys in tables.values() for key in keys}
+        # Xcode reports only the first phrase for Siri.
+        compiled |= {skeleton(text) for entry in catalogs["AppShortcuts"]["strings"].values()
+                     for text in values(entry["localizations"]["en"])}
         problems += [f"{place}: {text!r} always shows in English. Wrap it in String(localized:)"
                      for place, text in shown if text in known and text not in compiled]
 

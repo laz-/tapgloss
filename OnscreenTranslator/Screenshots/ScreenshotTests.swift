@@ -1,6 +1,8 @@
 import XCTest
 
-/// Photographs the app's screens for a release candidate, in light and dark.
+/// Photographs the app's screens for a release candidate, in light and dark,
+/// and on request in every language of the menus. Buttons are found by position
+/// or identifier, because their names depend on the language.
 /// `.github/workflows/screenshots.yml` runs this after `ScreenshotHistoryTests`
 /// has put sample translations in History, and switches the simulator to light
 /// or dark first, because `XCUIDevice.appearance` has no effect there. To add a screen, go there in
@@ -11,16 +13,32 @@ final class ScreenshotTests: XCTestCase {
     private static let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SCREENSHOTS"]!)
 
     private let app = XCUIApplication()
+    private var language = "en"
     private var look = ""
     private var count = 0
 
-    func testLight() { photographEverything(.light, "light") }
-    func testDark() { photographEverything(.dark, "dark") }
+    func testLight() {
+        XCTAssertEqual(UIScreen.main.traitCollection.userInterfaceStyle, .light, "The simulator isn't light")
+        photographEverything("light")
+    }
 
-    private func photographEverything(_ style: UIUserInterfaceStyle, _ look: String) {
+    func testDark() {
+        XCTAssertEqual(UIScreen.main.traitCollection.userInterfaceStyle, .dark, "The simulator isn't dark")
+        photographEverything("dark")
+    }
+
+    func testLanguages() {
+        let languages = ProcessInfo.processInfo.environment["SCREENSHOT_LANGUAGES"] ?? ""
+        for language in languages.split(separator: " ") {
+            self.language = String(language)
+            photographEverything(self.language.replacingOccurrences(of: "-", with: "_"))
+        }
+    }
+
+    private func photographEverything(_ look: String) {
         continueAfterFailure = false
         self.look = look
-        XCTAssertEqual(UIScreen.main.traitCollection.userInterfaceStyle, style, "The simulator isn't \(look)")
+        count = 0
 
         for (step, name) in ["languages", "downloads", "shortcut", "history"].enumerated() {
             launch("-didCompleteSetup", "NO", "-setupStep", "\(step)", "-shortcutHasRun", "NO", "-saveShortcutRunsToHistory", "<false/>")
@@ -33,38 +51,38 @@ final class ScreenshotTests: XCTestCase {
         launch("-didCompleteSetup", "YES", "-shortcutHasRun", "YES", "-saveShortcutRunsToHistory", "<true/>")
         shoot("translate")
 
-        openTab("History")
+        openTab(1)
         shoot("history")
         tap(app.cells.firstMatch)
         shoot("result-translated")
-        tap(app.segmentedControls.buttons["Original"])
+        tap(app.segmentedControls.buttons.element(boundBy: 1))
         shoot("result-original")
-        tap(app.segmentedControls.buttons["Text"])
+        tap(app.segmentedControls.buttons.element(boundBy: 2))
         shoot("result-text")
         goBack()
 
-        openTab("Settings")
+        openTab(2)
         shoot("settings-top")
-        tap(app.buttons["Add Language"])
+        tap(app.buttons["addLanguage"])
         shoot("settings-add-language")
         goBack()
         app.swipeUp()
         app.swipeUp()
         shoot("settings-bottom")
-        tap(app.buttons["About"])
+        tap(app.buttons["about"])
         shoot("about")
-        tap(app.buttons["Report a Problem"])
+        tap(app.buttons["reportProblem"])
         shoot("report-a-problem")
     }
 
     /// The arguments stand in for what the app would have saved. Where it asks
     /// for a `Bool` object, only <true/> and <false/> count as one.
     private func launch(_ arguments: String...) {
-        app.launchArguments = ["-ocrLanguages", "ja,es-ES"] + arguments
+        app.launchArguments = ["-ocrLanguages", "ja,es-ES", "-AppleLanguages", "(\(language))"] + arguments
         app.launch()
     }
 
-    private func openTab(_ name: String) { tap(app.tabBars.buttons[name]) }
+    private func openTab(_ index: Int) { tap(app.tabBars.buttons.element(boundBy: index)) }
 
     private func goBack() { tap(app.navigationBars.buttons.firstMatch) }
 
@@ -87,10 +105,14 @@ final class ScreenshotTests: XCTestCase {
         XCTAssertNoThrow(try last.write(to: Self.folder.appendingPathComponent(file)))
     }
 
-    /// One picture of everything, with each dark screen below its light one.
+    /// One picture of everything, with the same screen in another look below.
     nonisolated override class func tearDown() {
         MainActor.assumeIsolated { try? makeOverview() }
         super.tearDown()
+    }
+
+    private static func look(_ file: URL) -> String {
+        file.deletingPathExtension().lastPathComponent.components(separatedBy: "-").last ?? ""
     }
 
     private static func makeOverview() throws {
@@ -100,9 +122,10 @@ final class ScreenshotTests: XCTestCase {
         }.sorted { $0.key < $1.key }
         guard !screens.isEmpty else { return }
 
+        let looks = Set(files.map(look)).sorted { ($0 != "light", $0) < ($1 != "light", $1) }
         let columns = 5, gap = 30.0, title = 40.0
         let size = CGSize(width: 400, height: 870)
-        let rowHeight = title + 2 * (size.height + gap) + gap
+        let rowHeight = title + Double(looks.count) * (size.height + gap) + gap
         let rows = (screens.count + columns - 1) / columns
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
@@ -117,8 +140,7 @@ final class ScreenshotTests: XCTestCase {
                     .font: UIFont.boldSystemFont(ofSize: 26), .foregroundColor: UIColor.white
                 ])
                 for file in screen.value {
-                    let dark = file.lastPathComponent.hasSuffix("-dark.png")
-                    let top = y + title + (dark ? size.height + gap : 0)
+                    let top = y + title + Double(looks.firstIndex(of: look(file)) ?? 0) * (size.height + gap)
                     UIImage(contentsOfFile: file.path)?
                         .draw(in: CGRect(origin: CGPoint(x: x, y: top), size: size))
                 }

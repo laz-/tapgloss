@@ -67,6 +67,7 @@ private struct SettingsView: View {
                             .foregroundStyle(.tint)
                     }
                     .disabled(editMode.isEditing)
+                    .accessibilityIdentifier("addLanguage")
                 } header: {
                     HStack {
                         Text("Translate from")
@@ -145,6 +146,7 @@ private struct SettingsView: View {
 
                 Section {
                     NavigationLink("About") { AboutView() }
+                        .accessibilityIdentifier("about")
                 }
             }
             .environment(\.editMode, $editMode)
