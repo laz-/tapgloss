@@ -39,8 +39,8 @@ struct HistoryView: View {
                     offsets.map { matches[$0] }.forEach(history.remove)
                 }
             } footer: {
-                if search.isEmpty {
-                    Text(settings.saveHistory ? "\(sizeText) on this iPhone" : "\(sizeText) on this iPhone. New translations aren't being saved.")
+                if search.isEmpty, !settings.saveHistory {
+                    Text("New translations aren't being saved.")
                 }
             }
         }
@@ -49,9 +49,18 @@ struct HistoryView: View {
             if matches.isEmpty { ContentUnavailableView.search(text: search) }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItem(placement: .topBarLeading) {
                 Button("Clear All") { confirmClear = true }
             }
+            ToolbarItem(placement: .topBarTrailing) {
+                Text(sizeText)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .fixedSize()
+                    .accessibilityLabel("Storage used: \(sizeText)")
+            }
+            // It isn't a button, so it shouldn't look like one.
+            .sharedBackgroundVisibility(.hidden)
         }
         .task(id: history.records.count) {
             let bytes = await Task.detached { ImageStorage.totalBytes() }.value

@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Fails when the app could send something over the network by itself.
+
+    scripts/check-offline                    checks the source code
+    scripts/check-offline Some.app           checks a built app too
+
+PRIVACY.md promises that nothing leaves the iPhone unless the user sends it.
+This guards against breaking that by accident. It looks for the known ways of
+going online, so it can't stop someone who hides one on purpose.
+
+If it fails, take the code out. Only change the lists below when the app is
+really meant to go online, and update PRIVACY.md, the App Store's privacy
+answers and PrivacyInfo.xcprivacy in the same commit.
+"""
+
+import plistlib
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+# Everything else in the repository is checked. These aren't part of the app.
+NOT_THE_APP = ("OnscreenTranslator/Tests/", "OnscreenTranslator/Screenshots/", "scripts/")
+
+# Apple's frameworks that the app may use. None of them sends anything by
+# itself: Translation only downloads languages, when the user agrees to it.
+IMPORTS = set("""AppIntents CoreGraphics CoreText Foundation ImageIO MessageUI
+    NaturalLanguage Photos PhotosUI SwiftUI Translation UIKit
+    UniformTypeIdentifiers Vision VisionKit""".split())
+
+# What a built app may be linked to, apart from Swift's own libraries. The
+# compiler adds these parts of the frameworks above.
+LINKED = IMPORTS | {"Combine", "CoreFoundation", "CoreTransferable", "SwiftUICore",
+                    "_PhotosUI_SwiftUI", "_Translation_SwiftUI"}
+
+# Names of code that goes online, or passes things to the user's other devices.
+# They look the same in Swift and in a built app.
+ONLINE = re.compile(
+    r"URLSession|URLRequest|URLConnection|URLDownload|URLProtocol|CFNetwork|CFHTTP|CFSocket|CFStream|CFReadStream"
+    r"|NSURLProtectionSpace|AsyncImage|WKWeb|WebView|WebPage|SFSafari|ASWebAuthentication|AVPlayer|AVURLAsset"
+    r"|NSUbiquitous|[uU]biquit|CloudKit|CKContainer|CKRecord|PrivateCloudCompute"
+    r"|\bNW[A-Z]\w+|NetService|MCSession|CBCentral|CBPeripheral|NSUserActivity|MFMessageCompose"
+    r"|\b_?nw_\w+|\b_?(?:socket|getaddrinfo|gethostbyname|sendto|dlopen|dlsym)\b|NSClassFromString"
+)
+
+# Code that can open or load an address. Every such line in the app is listed
+# in WAYS_OUT, because reading a file and reading a website look alike.
+ADDRESS = re.compile(
+    r"[a-z]://|mailto:|URL\(string|URL\.init|NSURL|URLComponents|URL\(\s*$|contentsOf: |contentsOfURL|resourceBytes"
+    r"|openURL\(|UIApplication\.shared\.open|extensionContext\?*\.open|\bLink\(|UIActivityViewController"
+    r"|MFMailComposeViewController\("
+)
+WAYS_OUT = {
+    # Pages that open in the browser when tapped.
+    "OnscreenTranslator/Sources/AboutView.swift": """
+        static let source = URL(string: "https://github.com/laz-/tapgloss")!
+        static let privacyPolicy = URL(string: "https://github.com/laz-/tapgloss/blob/main/PRIVACY.md")!
+        static let support = URL(string: "https://github.com/laz-/tapgloss/blob/main/SUPPORT.md")!
+        static let original = URL(string: "https://github.com/yeshengliu/OnscreenTranslator")!
+        .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        Link("Privacy policy", destination: AppInfo.privacyPolicy)
+        Link("Support", destination: AppInfo.support)
+        Link("Source code", destination: AppInfo.source)
+        Link("OnscreenTranslator", destination: AppInfo.original)
+    """,
+    "OnscreenTranslator/Sources/ContentView.swift": """
+        Link("Privacy policy", destination: AppInfo.privacyPolicy)
+    """,
+    # Opens Apple's Shortcuts app.
+    "OnscreenTranslator/Sources/SetupView.swift": """
+        static let newShortcut = URL(string: "shortcuts://create-shortcut")!
+        Link(destination: link) {
+        Link(destination: ShortcutSetup.newShortcut) {
+    """,
+    # Report a Problem, which the user reads first and sends.
+    "OnscreenTranslator/Sources/ProblemReport.swift": """
+        URL(string: "\\(AppInfo.source.absoluteString)/issues/new?template=problem.yml"
+        URL(string: "mailto:\\(address)?subject=\\(encode(subject))&body=\\(encode(body))")
+    """,
+    "OnscreenTranslator/Sources/ReportView.swift": """
+        Button("Open GitHub") { openURL(ReportLink.gitHub(description: description, details: details).url) }
+        openURL(link) { opened in if !opened { showsNoMailApp = true } }
+        openURL(link.url)
+        let mail = MFMailComposeViewController()
+    """,
+    # Recognizes addresses in a screenshot, to leave them untranslated.
+    "OnscreenTranslator/Sources/LanguageDetector.swift": """
+        #"^(?i:https?://|www\\.)\\S+$"#,
+    """,
+    # Reads a file that the share screen left.
+    "OnscreenTranslator/Sources/ShareBox.swift": """
+        guard let data = try? Data(contentsOf: file),
+    """,
+}
+
+# Outside code, and permissions for iCloud, notifications and the like.
+PROJECT = re.compile(
+    r"^\s*(?:packages|\w*[sS]cripts|projectReferences|include)\s*:"
+    r"|^\s*-?\s*(?:package|framework|sdk|carthage|bundle|script)\s*:"
+    r"|OTHER_LDFLAGS|NSAppTransportSecurity|UIBackgroundModes|NSBonjourServices|NSLocalNetwork|BGTaskScheduler"
+    r"|aps-environment|com\.apple\.(?!security\.application-groups\b|share-services\b)"
+)
+PLIST_KEYS = ("NSAppTransportSecurity", "UIBackgroundModes", "NSBonjourServices", "NSLocalNetworkUsageDescription")
+OUTSIDE_CODE = re.compile(
+    r"(^|/)(Package\.(swift|resolved)|Podfile|Cartfile|\.gitmodules)$"
+    r"|\.(m|mm|c|cc|cpp|h|hpp|js|html|a|dylib|metal)$|\.(framework|xcframework|xcodeproj)/"
+)
+IMPORT = re.compile(r"^\s*(?:@\w+(?:\([^)]*\))?\s+|(?:public|internal|private|fileprivate|package)\s+)*import\s+"
+                    r"(?:(?:struct|class|enum|protocol|func|var|let|typealias)\s+)?(\w+)")
+
+
+def check_swift(name, text):
+    allowed = {line.strip() for line in WAYS_OUT.get(name, "").splitlines()}
+    for number, line in enumerate(text.splitlines(), 1):
+        code = line.strip()
+        if code.startswith("//"):
+            continue
+        for part in code.split(";"):
+            found = IMPORT.match(part)
+            if found and found[1] not in IMPORTS:
+                yield f"{name}:{number}: {found[1]} isn't on the list of frameworks that stay offline"
+        found = ONLINE.search(code)
+        if found:
+            yield f"{name}:{number}: {found[0]} can go online: {code}"
+        elif ADDRESS.search(code) and code not in allowed:
+            yield f"{name}:{number}: opens or loads an address that isn't on the list: {code}"
+
+
+def check_project(text):
+    for number, line in enumerate(text.splitlines(), 1):
+        if not line.strip().startswith("#") and PROJECT.search(line):
+            yield f"project.yml:{number}: adds outside code or a permission: {line.strip()}"
+
+
+def check_source():
+    files = subprocess.run(["git", "ls-files", "-z"], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+    files = [name for name in files.split("\0") if name and not name.startswith(NOT_THE_APP)]
+    swift = [name for name in files if name.endswith(".swift") and not name.endswith("Package.swift")]
+    for needed in [*WAYS_OUT, "ShareExtension/ShareViewController.swift"]:
+        if needed not in swift:
+            yield f"{needed} is gone. If it moved, correct this script"
+    for name in files:
+        if OUTSIDE_CODE.search(name):
+            yield f"{name}: code that this check can't read"
+    for name in swift:
+        yield from check_swift(name, (ROOT / name).read_text(encoding="utf-8"))
+    yield from check_project((ROOT / "project.yml").read_text(encoding="utf-8"))
+
+
+def check_linked(name, libraries, symbols):
+    """Sees what the source check can't, such as code inside a package."""
+    for path in libraries:
+        library = Path(path).name.removesuffix(".dylib")
+        if path.startswith("/usr/lib/"):
+            known = re.match(r"(libSystem|libobjc)\b|libswift", library) and library != "libswiftNetwork"
+        else:
+            known = path == f"/System/Library/Frameworks/{library}.framework/{library}" and library in LINKED
+        if not known:
+            yield f"{name}: linked to {path}"
+    for symbol in symbols:
+        # The compiler uses dlsym to see which iOS version it's on.
+        if symbol != "_dlsym" and ONLINE.search(symbol):
+            yield f"{name}: uses {symbol}"
+
+
+def check_app(app):
+    magic = (b"\xcf\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
+    binaries = []
+    for path in sorted(app.rglob("*")):
+        if path.is_file() and not path.is_symlink():
+            with path.open("rb") as file:
+                if file.read(4) in magic:
+                    binaries.append(path)
+            if path.name == "Info.plist":
+                for key in PLIST_KEYS:
+                    if key in plistlib.loads(path.read_bytes()):
+                        yield f"{path.relative_to(app)}: has {key}"
+    names = sorted(str(path.relative_to(app)) for path in binaries)
+    if names != ["OnscreenTranslator", "PlugIns/ShareExtension.appex/ShareExtension"]:
+        yield f"{app.name} should hold only the app and its share screen, but holds {names}"
+    for path in binaries:
+        def lines(*command):
+            return subprocess.run(["xcrun", *command, str(path)], check=True, capture_output=True, text=True).stdout.splitlines()
+        libraries = [line.split(" (")[0].strip() for line in lines("otool", "-L") if line.startswith("\t")]
+        symbols = [line.split()[-1] for line in lines("nm", "-u") if line.strip()]
+        if not libraries or not symbols:
+            yield f"{path.name}: couldn't read what it uses"
+        print(f"{path.name}: {len(symbols)} outside symbols, linked to "
+              + ", ".join(sorted(Path(library).name for library in libraries)))
+        yield from check_linked(path.name, libraries, symbols)
+
+
+def check_itself():
+    """A check that finds nothing looks like one that passes."""
+    for line in (
+        "import Network", "@preconcurrency import WebKit", "import class CloudKit.CKContainer", "import UIKit; import Alamofire",
+        "let (data, _) = try await URLSession.shared.data(from: url)", "AsyncImage(url: url)",
+        "let text = try String(contentsOf: page)", 'let url = URL(string: "https://example.com")!',
+        "openURL(page)", "UIApplication.shared.open(page)", "let c = NWConnection(host: h, port: p, using: .tcp)",
+        "NSUbiquitousKeyValueStore.default.set(text, forKey: key)", "let s = socket(AF_INET, SOCK_STREAM, 0)",
+    ):
+        assert list(check_swift("New.swift", line)), f"missed: {line}"
+    for line in ("packages:", "      - package: Alamofire", "      - sdk: WebKit.framework", "    preBuildScripts:",
+                 "        com.apple.developer.icloud-services: [CloudKit]", "        UIBackgroundModes: [fetch]"):
+        assert list(check_project(line)), f"missed: {line}"
+    for symbol in ("_OBJC_CLASS_$_NSURLSession", "_$s10Foundation10URLRequestV3urlACvg", "_nw_connection_create",
+                   "_socket", "_$s7SwiftUI10AsyncImageV", "_OBJC_CLASS_$_WKWebView"):
+        assert list(check_linked("app", [], [symbol])), f"missed: {symbol}"
+    for library in ("/System/Library/Frameworks/Network.framework/Network", "@rpath/Alamofire.framework/Alamofire",
+                    "/usr/lib/libcurl.4.dylib", "/System/Library/PrivateFrameworks/UIKit.framework/UIKit"):
+        assert list(check_linked("app", [library], [])), f"missed: {library}"
+
+
+check_itself()
+problems = list(check_source())
+for argument in sys.argv[1:]:
+    problems += check_app(Path(argument))
+for problem in problems:
+    print(f"error: {problem}")
+if problems:
+    sys.exit("\nThe app could go online. PRIVACY.md promises it doesn't by itself: see scripts/check-offline.")
+print("Nothing in the app goes online by itself.")

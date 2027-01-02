@@ -155,12 +155,10 @@ struct ShortcutSetupPage: View {
 }
 
 private struct HistoryStep: View {
-    @EnvironmentObject private var settings: SettingsStore
-
     var body: some View {
         List {
             Section {
-                Toggle("Save translations to History", isOn: $settings.saveHistory)
+                HistoryToggle()
             } footer: {
                 Text("History keeps the screenshot, the translation and the text on this iPhone until you delete them. Screens can hold private things, so leave this off if you only need the quick look.")
             }
@@ -170,6 +168,34 @@ private struct HistoryStep: View {
 }
 
 // MARK: - Shared with Settings and the Translate tab
+
+/// Turning History off deletes it, so this asks first if there is any.
+struct HistoryToggle: View {
+    @EnvironmentObject private var settings: SettingsStore
+    @EnvironmentObject private var history: TranslationHistory
+    @State private var confirmsTurningOff = false
+
+    var body: some View {
+        Toggle("Save translations to History", isOn: Binding(
+            get: { settings.saveHistory },
+            set: { isOn in
+                if isOn {
+                    settings.saveHistory = true
+                } else if history.records.isEmpty {
+                    history.turnOff(in: settings)
+                } else {
+                    confirmsTurningOff = true
+                }
+            }
+        ))
+        .alert("Turn off History?", isPresented: $confirmsTurningOff) {
+            Button("Turn Off and Delete", role: .destructive) { history.turnOff(in: settings) }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This deletes every saved screenshot and translation in TapGloss. It can't be undone.")
+        }
+    }
+}
 
 struct TargetLanguagePicker: View {
     @EnvironmentObject private var settings: SettingsStore

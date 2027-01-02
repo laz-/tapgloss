@@ -130,11 +130,16 @@ private struct SettingsView: View {
                 }
 
                 Section {
-                    Toggle("Save translations to History", isOn: $settings.saveHistory)
+                    HistoryToggle()
+                    if settings.saveHistory {
+                        Toggle("Allow History in iCloud backups", isOn: $settings.backsUpHistory)
+                    }
                 } header: {
                     Text("History")
                 } footer: {
-                    Text("Keeps screenshots and translations in this app, not in Photos. Turning this off doesn't delete what's already saved.")
+                    Text(settings.saveHistory
+                        ? "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone."
+                        : "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them.")
                 }
 
                 Section("Privacy") {

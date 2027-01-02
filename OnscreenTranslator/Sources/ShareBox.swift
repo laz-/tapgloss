@@ -47,6 +47,8 @@ enum ShareBox {
         for code in defaults?.stringArray(forKey: turnedOnKey) ?? [] { settings.turnOn(code) }
         defaults?.removeObject(forKey: turnedOnKey)
 
+        // The share screen may have been open while History was turned off.
+        guard settings.saveHistory else { return discard(folder) }
         guard let folder, let files = try? FileManager.default.contentsOfDirectory(
             at: folder, includingPropertiesForKeys: nil
         ) else { return }
@@ -58,6 +60,11 @@ enum ShareBox {
                 try? FileManager.default.removeItem(at: used)
             }
         }
+    }
+
+    /// Deletes translations that the app hasn't moved into History yet.
+    static func discard(_ folder: URL? = folder) {
+        if let folder { try? FileManager.default.removeItem(at: folder) }
     }
 
     // MARK: - On the share screen
@@ -96,6 +103,8 @@ enum ShareBox {
         )
         let files = FileManager.default
         try files.createDirectory(at: folder, withIntermediateDirectories: true)
+        // They wait here for the app, which applies the user's choice.
+        ImageStorage.setBackup(of: folder, allowed: false)
         try files.copyItem(at: original, to: folder.appendingPathComponent(record.sourceImageName))
         try files.copyItem(at: translated, to: folder.appendingPathComponent(record.outputImageName))
         try JSONEncoder().encode(record).write(

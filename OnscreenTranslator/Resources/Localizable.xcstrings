@@ -1106,6 +1106,64 @@
         }
       }
     },
+    "Allow History in iCloud backups" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf in iCloud-Backups einschließen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir el historial en las copias de iCloud"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclure l’historique dans les sauvegardes iCloud"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloudバックアップに履歴を含める"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "iCloud 백업에 기록 포함"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir o Histórico nos backups do iCloud"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cho phép sao lưu Lịch sử lên iCloud"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许iCloud备份包含历史记录"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許iCloud備份包含記錄"
+          }
+        }
+      }
+    },
     "Also in the report" : {
       "localizations" : {
         "de" : {
@@ -4297,6 +4355,122 @@
         }
       }
     },
+    "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewahrt Bildschirmfotos und Übersetzungen in dieser App auf, nicht in „Fotos“. Beim Deaktivieren werden sie gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda las capturas y las traducciones en esta app, no en Fotos. Al desactivarlo, se eliminan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserve les captures d’écran et les traductions dans cette app, pas dans Photos. Elles sont supprimées si vous désactivez l’option."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリーンショットと翻訳を“写真”ではなくこのアプリに保存します。オフにすると削除されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크린샷과 번역을 사진 앱이 아니라 이 앱에 보관합니다. 끄면 모두 삭제됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém as capturas de tela e as traduções neste app, não no app Fotos. Ao desativar, elas são apagadas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ ảnh màn hình và bản dịch trong ứng dụng này, không phải trong Ảnh. Khi tắt, chúng sẽ bị xóa."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截屏和翻译保存在此App中，而不是“照片”中。关闭后会将其删除。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截圖和翻譯會保存在此App中，而不是「照片」中。關閉後會將其刪除。"
+          }
+        }
+      }
+    },
+    "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewahrt Bildschirmfotos und Übersetzungen in dieser App auf, nicht in „Fotos“. Beim Deaktivieren werden sie gelöscht. Für Backups auf einem Computer gilt dieselbe Auswahl wie für iCloud. Ohne Backup kann der Verlauf nicht wiederhergestellt oder auf ein neues iPhone übertragen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guarda las capturas y las traducciones en esta app, no en Fotos. Al desactivarlo, se eliminan. Las copias en un ordenador siguen la opción de iCloud. Sin copia de seguridad, el historial no se puede restaurar ni pasar a un iPhone nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserve les captures d’écran et les traductions dans cette app, pas dans Photos. Elles sont supprimées si vous désactivez l’option. Les sauvegardes sur un ordinateur suivent le choix fait pour iCloud. Sans sauvegarde, l’historique ne peut être ni restauré ni transféré vers un nouvel iPhone."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクリーンショットと翻訳を“写真”ではなくこのアプリに保存します。オフにすると削除されます。コンピュータへのバックアップにもiCloudの設定が適用されます。バックアップがないと、履歴を復元したり新しいiPhoneに移したりできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "스크린샷과 번역을 사진 앱이 아니라 이 앱에 보관합니다. 끄면 모두 삭제됩니다. 컴퓨터 백업에도 iCloud 설정이 적용됩니다. 백업하지 않으면 기록을 복원하거나 새 iPhone으로 옮길 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantém as capturas de tela e as traduções neste app, não no app Fotos. Ao desativar, elas são apagadas. Os backups em um computador seguem a escolha do iCloud. Sem backup, o Histórico não pode ser restaurado nem transferido para um novo iPhone."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giữ ảnh màn hình và bản dịch trong ứng dụng này, không phải trong Ảnh. Khi tắt, chúng sẽ bị xóa. Bản sao lưu trên máy tính cũng theo lựa chọn iCloud này. Nếu không có bản sao lưu, Lịch sử không thể được khôi phục hoặc chuyển sang iPhone mới."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截屏和翻译保存在此App中，而不是“照片”中。关闭后会将其删除。电脑备份也遵循iCloud的选择。如果没有备份，历史记录将无法恢复或转移到新iPhone。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "截圖和翻譯會保存在此App中，而不是「照片」中。關閉後會將其刪除。電腦備份也會依照iCloud的選擇。如果沒有備份，記錄將無法回復或轉移到新iPhone。"
+          }
+        }
+      }
+    },
     "Language" : {
       "localizations" : {
         "de" : {
@@ -4758,6 +4932,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "永不翻譯"
+          }
+        }
+      }
+    },
+    "New translations aren't being saved." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Übersetzungen werden nicht gesichert."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las traducciones nuevas no se están guardando."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouvelles traductions ne sont pas enregistrées."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい翻訳は保存されていません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 번역은 저장되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As novas traduções não estão sendo salvas."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Các bản dịch mới không được lưu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的翻译不会被保存。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的翻譯不會被儲存。"
           }
         }
       }
@@ -7669,6 +7901,64 @@
         }
       }
     },
+    "Storage used: %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Belegter Speicher: %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espacio usado: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Espace utilisé : %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中のストレージ: %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사용 중인 저장 공간: %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Armazenamento usado: %@"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dung lượng đã dùng: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用储存空间：%@"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已使用的儲存空間：%@"
+          }
+        }
+      }
+    },
     "Support" : {
       "localizations" : {
         "de" : {
@@ -8537,6 +8827,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "然後選擇執行方式："
+          }
+        }
+      }
+    },
+    "This deletes every saved screenshot and translation in TapGloss. It can't be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle in TapGloss gesicherten Bildschirmfotos und Übersetzungen werden gelöscht. Das kann nicht widerrufen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se eliminarán todas las capturas y traducciones guardadas en TapGloss. Esta acción no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les captures d’écran et traductions enregistrées dans TapGloss seront supprimées. Cette action est irréversible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TapGlossに保存されたスクリーンショットと翻訳がすべて削除されます。この操作は取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TapGloss에 저장된 모든 스크린샷과 번역이 삭제됩니다. 이 동작은 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso apaga todas as capturas de tela e traduções salvas no TapGloss. Essa ação não pode ser desfeita."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thao tác này xóa mọi ảnh màn hình và bản dịch đã lưu trong TapGloss. Bạn không thể hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这将删除TapGloss中保存的所有截屏和翻译，且无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這會刪除TapGloss中儲存的所有截圖和翻譯，且無法還原。"
           }
         }
       }
@@ -9818,6 +10166,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "開啟後，截圖和翻譯會保存在這部iPhone上。"
+          }
+        }
+      }
+    },
+    "Turn Off and Delete" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deaktivieren und löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivar y eliminar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver et supprimer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オフにして削除"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "끄고 삭제"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativar e Apagar"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt và xóa"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭并删除"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "關閉並刪除"
+          }
+        }
+      }
+    },
+    "Turn off History?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlauf deaktivieren?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Desactivar el historial?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactiver l’historique ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴をオフにしますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록을 끄시겠습니까?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativar o Histórico?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tắt Lịch sử?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要关闭历史记录吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要關閉記錄嗎？"
           }
         }
       }

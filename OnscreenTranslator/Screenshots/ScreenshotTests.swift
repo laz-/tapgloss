@@ -69,7 +69,14 @@ final class ScreenshotTests: XCTestCase {
         app.swipeUp()
         app.swipeUp()
         shoot("settings-bottom")
+<<<<<<< HEAD
         tap(app.buttons["about"])
+=======
+        tap(app.switches["Save translations to History"].switches.firstMatch)
+        shoot("settings-turn-off-history")
+        tap(app.alerts.buttons["Cancel"])
+        tap(app.buttons["About"])
+>>>>>>> d0ee40f
         shoot("about")
         tap(app.buttons["reportProblem"])
         shoot("report-a-problem")

@@ -79,6 +79,14 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(saveHistory, forKey: Keys.saveHistory) }
     }
 
+    /// Off, so that History only leaves the iPhone when the user sends it.
+    @Published var backsUpHistory: Bool {
+        didSet {
+            UserDefaults.standard.set(backsUpHistory, forKey: Keys.backsUpHistory)
+            ImageStorage.applyBackupChoice()
+        }
+    }
+
     @Published var includeOriginalInResult: Bool {
         didSet { UserDefaults.standard.set(includeOriginalInResult, forKey: Keys.includeOriginalInResult) }
     }
@@ -91,6 +99,7 @@ final class SettingsStore: ObservableObject {
         offersLanguages = settings.offersLanguages
         remindsAboutShortcut = UserDefaults.standard.object(forKey: Keys.remindsAboutShortcut) as? Bool ?? true
         saveHistory = AppSettings.savesHistory
+        backsUpHistory = AppSettings.backsUpHistory
         includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
     }
 
@@ -179,6 +188,8 @@ struct AppSettings: Sendable {
         UserDefaults.standard.object(forKey: Keys.saveHistory) as? Bool
             ?? (UserDefaults.standard.data(forKey: Keys.history) != nil)
     }
+
+    static var backsUpHistory: Bool { UserDefaults.standard.bool(forKey: Keys.backsUpHistory) }
 }
 
 enum Keys {
@@ -192,8 +203,11 @@ enum Keys {
     static let remindsAboutShortcut = "remindsAboutShortcut"
     /// Only read, for answers given before `offersLanguages` existed.
     static let declinedLanguages = "declinedLanguages"
+    /// Only read, for a History from before it had a file of its own. Settings
+    /// are always backed up, so nothing from a screen may be kept in them.
     static let history = "translationHistory"
     static let saveHistory = "saveShortcutRunsToHistory"
+    static let backsUpHistory = "backsUpHistory"
     static let includeOriginalInResult = "includeOriginalInResult"
     static let didCompleteSetup = "didCompleteSetup"
     static let setupStep = "setupStep"

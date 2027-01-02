@@ -9,7 +9,13 @@ final class TranslationHistory: ObservableObject {
 
     @Published private(set) var records: [TranslationRecord] = []
 
-    init() {
+    private let defaults: UserDefaults
+    private let file: URL
+
+    init(defaults: UserDefaults = .standard, file: URL = ImageStorage.url(for: "history.json")) {
+        self.defaults = defaults
+        self.file = file
+        ImageStorage.applyBackupChoice()
         load()
     }
 
@@ -70,30 +76,47 @@ final class TranslationHistory: ObservableObject {
         persist()
     }
 
+    /// Stops saving and deletes what was saved.
+    func turnOff(in settings: SettingsStore) {
+        settings.saveHistory = false
+        settings.backsUpHistory = false
+        // So that the share screen stops too.
+        ShareBox.publishSettings()
+        clear()
+    }
+
     func clear() {
-        for record in records {
-            ImageStorage.delete(name: record.sourceImageName)
-            ImageStorage.delete(name: record.outputImageName)
+        // The whole folder, in case a picture lost its entry.
+        for folder in [ImageStorage.directory, ImageStorage.oldDebugFolder] {
+            try? FileManager.default.removeItem(at: folder)
         }
+        ShareBox.discard()
         records.removeAll()
+        ImageStorage.applyBackupChoice()
         persist()
-        // Versions from 2026 also kept a debug copy of every in-app run.
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        try? FileManager.default.removeItem(at: documents.appendingPathComponent("runs", isDirectory: true))
     }
 
     private func load() {
-        guard let data = UserDefaults.standard.data(forKey: Keys.history),
-              let decoded = try? JSONDecoder().decode([TranslationRecord].self, from: data) else {
-            records = []
-            return
+        if let data = FileManager.default.contents(atPath: file.path) {
+            records = (try? JSONDecoder().decode([TranslationRecord].self, from: data)) ?? []
+        } else if let data = defaults.data(forKey: Keys.history),
+                  let decoded = try? JSONDecoder().decode([TranslationRecord].self, from: data) {
+            records = decoded
+            guard persist() else { return }
+            // Having a History used to stand in for this choice.
+            if defaults.object(forKey: Keys.saveHistory) == nil { defaults.set(true, forKey: Keys.saveHistory) }
+            defaults.removeObject(forKey: Keys.history)
         }
-        records = decoded
     }
 
-    private func persist() {
-        let data = try? JSONEncoder().encode(records)
-        UserDefaults.standard.set(data, forKey: Keys.history)
+    @discardableResult
+    private func persist() -> Bool {
+        do {
+            try JSONEncoder().encode(records).write(to: file, options: .atomic)
+            return true
+        } catch {
+            return false
+        }
     }
 }
 
@@ -134,11 +157,31 @@ enum ImageStorage {
         try? FileManager.default.removeItem(at: url(for: name))
     }
 
+    /// Versions from 2026 also kept a debug copy of every in-app run.
+    static var oldDebugFolder: URL {
+        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("runs", isDirectory: true)
+    }
+
+    /// Keeps History out of iCloud and computer backups, or lets it in.
+    static func applyBackupChoice() {
+        setBackup(of: directory, allowed: AppSettings.savesHistory && AppSettings.backsUpHistory)
+        setBackup(of: oldDebugFolder, allowed: false)
+    }
+
+    /// For a folder, this covers everything in it.
+    static func setBackup(of folder: URL, allowed: Bool) {
+        var folder = folder
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = !allowed
+        try? folder.setResourceValues(values)
+    }
+
     static func url(for name: String) -> URL {
         directory.appendingPathComponent(name)
     }
 
-    private static var directory: URL {
+    static var directory: URL {
         let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let folder = base.appendingPathComponent("TranslatedScreenshots", isDirectory: true)
         if !FileManager.default.fileExists(atPath: folder.path) {
