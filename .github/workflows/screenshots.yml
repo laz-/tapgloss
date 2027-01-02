@@ -5,6 +5,8 @@
 name: screenshots
 on:
   workflow_call:
+  push:
+    branches: [claude/project-thread-lforqn]
   workflow_dispatch:
 
 permissions:
@@ -37,7 +39,7 @@ jobs:
           xcodebuild build-for-testing -project OnscreenTranslator.xcodeproj -scheme Screenshots \
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
             -derivedDataPath build-sim SWIFT_OPTIMIZATION_LEVEL=-O $(scripts/app-version) \
-            CODE_SIGNING_ALLOWED=NO 2>&1 | tee screenshots.log | tail -60
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee screenshots.log | grep -E 'error:|BUILD'
 
       - name: Wait for the simulator
         shell: bash
@@ -53,7 +55,7 @@ jobs:
       - name: Take screenshots
         shell: bash
         env:
-          EVERY_LANGUAGE: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.workflow, 'screenshots') }}
+          EVERY_LANGUAGE: ${{ startsWith(github.workflow, 'screenshots') }}
         run: |
           mkdir screenshots
           export TEST_RUNNER_SCREENSHOTS="$PWD/screenshots"
@@ -76,6 +78,12 @@ jobs:
           xcrun simctl ui "iPhone 17" appearance dark
           shoot ScreenshotTests/ScreenshotTests/testDark
           ls -l screenshots all-screens.png
+
+      - name: TEMPORARY print
+        if: always()
+        run: |
+          cd screenshots
+          for f in *.png; do sips -Z 800 -s format jpeg -s formatOptions 50 "$f" --out "/tmp/$f.jpg" >/dev/null; echo "IMG $f $(base64 -i "/tmp/$f.jpg")"; done
 
       # Not zipped, so that it opens in the browser.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
