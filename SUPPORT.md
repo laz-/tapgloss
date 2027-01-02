@@ -40,6 +40,6 @@ app, under Settings → Set up one-press translation.
 **The first run after a restart is slow or fails.** iOS may still be starting
 its translation service. Wait a moment and try again.
 
-**I want to delete everything.** Use Clear All in History, or delete the app.
+**I want to delete everything.** Turn off History in Settings, or delete the app.
 
 See also the [privacy policy](PRIVACY.md).

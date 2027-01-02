@@ -1,6 +1,6 @@
 # TapGloss privacy policy
 
-Last updated: January 1, 2027
+Last updated: January 2, 2027
 
 **TapGloss doesn't collect any data about you on its own.** The app has no
 account, ads, analytics or server. Its developer never receives your
@@ -23,13 +23,14 @@ screen. If History is on, they're saved there too.
   image, the text, the time, the languages, and the name of the app you were
   using if your Shortcut passes it along.
 
-You can turn History off in Settings. That stops new entries but keeps old
-ones, so use **Clear All** in History, or swipe a single entry, to delete them.
-Deleting the app deletes its settings and History too.
+Turning History off in Settings deletes it. To keep it on and delete entries, use
+**Clear All** in History or swipe a single one. Deleting the app deletes its
+settings and History too.
 
-If you back up your iPhone to iCloud or a computer, the backup can include the
-app's settings and History. Apple's terms or your own computer's security apply
-to those backups.
+The app keeps History out of iCloud and computer backups unless you turn on
+**Allow History in iCloud backups** in Settings. The app's settings can be in
+your backups. Apple's terms or your own computer's security apply to backups,
+and older ones keep what they had.
 
 ## What Apple may receive
 
@@ -47,8 +48,12 @@ nothing to them.
 ## When something leaves the app
 
 Only when you choose to: saving an image to Photos, copying text, sharing
-from History or Quick Look, or reporting a problem. What happens next depends on where you send it. Links in the
-app open websites, such as GitHub, that have their own privacy policies.
+from History or Quick Look, or reporting a problem. What happens next depends on
+where you send it. If you use Apple's Universal Clipboard, text you copy can also
+be pasted on your other Apple devices nearby. iOS's own menu for selected text
+has choices, such as Look Up, that can send that text to Apple or a website.
+Links in the app open websites, such as GitHub, that have their own privacy
+policies.
 
 **Report a Problem** shows you the whole report first: what you wrote, the app
 and iOS versions, your iPhone's model, your language settings and any error
