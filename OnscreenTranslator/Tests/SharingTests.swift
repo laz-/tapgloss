@@ -96,6 +96,9 @@ final class SharingTests: XCTestCase {
         )
         try ShareBox.leave(output, original: original, translated: translated, settings: korean, in: box)
 
+        let savedHistory = SettingsStore.shared.saveHistory
+        addTeardownBlock { @MainActor in SettingsStore.shared.saveHistory = savedHistory }
+        SettingsStore.shared.saveHistory = true
         let history = TranslationHistory()
         let before = history.records
         ShareBox.collect(into: history, settings: .shared, from: box, defaults: nil)
@@ -107,6 +110,13 @@ final class SharingTests: XCTestCase {
         XCTAssertNotNil(ImageStorage.load(name: record.sourceImageName))
         XCTAssertNotNil(ImageStorage.load(name: record.outputImageName))
         XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: box.path), [])
+
+        // Left by a share screen that was open while History was turned off.
+        try ShareBox.leave(output, original: original, translated: translated, settings: korean, in: box)
+        SettingsStore.shared.saveHistory = false
+        ShareBox.collect(into: history, settings: .shared, from: box, defaults: nil)
+        XCTAssertEqual(history.records.count, before.count + 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: box.path))
     }
 
     func testShareScreenUsesTheAppsSettings() throws {

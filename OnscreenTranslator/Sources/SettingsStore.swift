@@ -79,6 +79,18 @@ final class SettingsStore: ObservableObject {
         didSet { UserDefaults.standard.set(saveHistory, forKey: Keys.saveHistory) }
     }
 
+    /// Off, so that History only leaves the iPhone when the user sends it.
+    @Published var backsUpHistory: Bool {
+        didSet {
+            UserDefaults.standard.set(backsUpHistory, forKey: Keys.backsUpHistory)
+            ImageStorage.applyBackupChoice()
+        }
+    }
+
+    @Published var historyLimit: HistoryLimit {
+        didSet { UserDefaults.standard.set(historyLimit.rawValue, forKey: Keys.historyLimit) }
+    }
+
     @Published var includeOriginalInResult: Bool {
         didSet { UserDefaults.standard.set(includeOriginalInResult, forKey: Keys.includeOriginalInResult) }
     }
@@ -91,6 +103,8 @@ final class SettingsStore: ObservableObject {
         offersLanguages = settings.offersLanguages
         remindsAboutShortcut = UserDefaults.standard.object(forKey: Keys.remindsAboutShortcut) as? Bool ?? true
         saveHistory = AppSettings.savesHistory
+        backsUpHistory = AppSettings.backsUpHistory
+        historyLimit = HistoryLimit.saved()
         includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
     }
 
@@ -101,6 +115,26 @@ final class SettingsStore: ObservableObject {
             understoodLanguages: understoodLanguageCodes,
             offersLanguages: offersLanguages
         )
+    }
+}
+
+/// How much room History may take before the oldest entries go, in MB.
+enum HistoryLimit: Int, CaseIterable, Identifiable {
+    case small = 100, medium = 500, large = 1000, none = 0
+
+    var id: Int { rawValue }
+    var bytes: Int64? { self == .none ? nil : Int64(rawValue) * 1_000_000 }
+    var name: String {
+        switch self {
+        case .small: "100 MB"
+        case .medium: "500 MB"
+        case .large: "1 GB"
+        case .none: "No Limit"
+        }
+    }
+
+    static func saved(in defaults: UserDefaults = .standard) -> HistoryLimit {
+        (defaults.object(forKey: Keys.historyLimit) as? Int).flatMap { HistoryLimit(rawValue: $0) } ?? .medium
     }
 }
 
@@ -179,6 +213,8 @@ struct AppSettings: Sendable {
         UserDefaults.standard.object(forKey: Keys.saveHistory) as? Bool
             ?? (UserDefaults.standard.data(forKey: Keys.history) != nil)
     }
+
+    static var backsUpHistory: Bool { UserDefaults.standard.bool(forKey: Keys.backsUpHistory) }
 }
 
 enum Keys {
@@ -192,8 +228,12 @@ enum Keys {
     static let remindsAboutShortcut = "remindsAboutShortcut"
     /// Only read, for answers given before `offersLanguages` existed.
     static let declinedLanguages = "declinedLanguages"
+    /// Only read, for a History from before it had a file of its own. Settings
+    /// are always backed up, so nothing from a screen may be kept in them.
     static let history = "translationHistory"
     static let saveHistory = "saveShortcutRunsToHistory"
+    static let backsUpHistory = "backsUpHistory"
+    static let historyLimit = "historyLimit"
     static let includeOriginalInResult = "includeOriginalInResult"
     static let didCompleteSetup = "didCompleteSetup"
     static let setupStep = "setupStep"
