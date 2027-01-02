@@ -16,13 +16,13 @@ enum PhotoSaver {
     private static func save(_ changes: @escaping @Sendable () -> Void) async -> String {
         let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
         guard status == .authorized || status == .limited else {
-            return "Allow adding to Photos in Settings to save images."
+            return String(localized: "Allow adding to Photos in Settings to save images.")
         }
         do {
             try await PHPhotoLibrary.shared().performChanges(changes)
-            return "Saved to Photos"
+            return String(localized: "Saved to Photos")
         } catch {
-            return "Couldn't save: \(error.localizedDescription)"
+            return String(localized: "Couldn't save: \(error.localizedDescription)")
         }
     }
 }

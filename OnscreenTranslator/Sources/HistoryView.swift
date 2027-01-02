@@ -100,7 +100,7 @@ private struct HistoryRow: View {
     private var lines: [Substring] { record.translatedText?.split(separator: "\n") ?? [] }
 
     /// Without an app name, the first line of the screen stands in for it.
-    private var title: String { record.sourceApp ?? lines.first.map(String.init) ?? "Picture" }
+    private var title: String { record.sourceApp ?? lines.first.map(String.init) ?? String(localized: "Picture") }
 
     private var snippet: String? {
         let rest = lines.dropFirst(record.sourceApp == nil ? 1 : 0)

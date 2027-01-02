@@ -72,6 +72,9 @@ jobs:
             -destination 'generic/platform=iOS Simulator' ARCHS=arm64 \
             -derivedDataPath build-sim SWIFT_OPTIMIZATION_LEVEL=-O CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | tail -60
 
+      - name: Check that all text is translated
+        run: scripts/check-translations --compiled build-sim
+
       # xcodebuild starts the simulator itself, which takes half as long as
       # starting it here, but gives up if the list isn't ready in a minute.
       - name: Wait for the simulator

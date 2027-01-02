@@ -18,10 +18,16 @@ struct ResultView: View {
     var languagePair: String?
     var translatedOn: Date?
 
-    private enum Version: String, CaseIterable {
-        case translated = "Translated"
-        case original = "Original"
-        case text = "Text"
+    private enum Version: CaseIterable {
+        case translated, original, text
+
+        var title: String {
+            switch self {
+            case .translated: String(localized: "Translated")
+            case .original: String(localized: "Original")
+            case .text: String(localized: "Text")
+            }
+        }
     }
 
     @State private var version = Version.translated
@@ -38,7 +44,7 @@ struct ResultView: View {
     var body: some View {
         VStack(spacing: 12) {
             Picker("Version", selection: $version) {
-                ForEach(Version.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                ForEach(Version.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
             .padding(.horizontal)
@@ -59,7 +65,7 @@ struct ResultView: View {
                 ) {
                     version = version == .translated ? .original : .translated
                 }
-                .accessibilityLabel(version.rawValue)
+                .accessibilityLabel(version.title)
                 .accessibilityAction(named: "Switch version") {
                     version = version == .translated ? .original : .translated
                 }
@@ -79,8 +85,8 @@ struct ResultView: View {
                     }
                 } else if let image {
                     ShareLink(
-                        item: SharedImage(image: image, name: version.rawValue),
-                        preview: SharePreview(version.rawValue, image: Image(uiImage: image))
+                        item: SharedImage(image: image, name: version.title),
+                        preview: SharePreview(version.title, image: Image(uiImage: image))
                     )
                     Button {
                         Task { saveMessage = await PhotoSaver.save(image) }
@@ -114,10 +120,10 @@ struct ResultView: View {
     private var textPane: some View {
         if let translatedText, let originalText {
             VStack(spacing: 12) {
-                SelectableText(text: translatedText + "\n\n— Original —\n\n" + originalText)
+                SelectableText(text: translatedText + "\n\n— \(Version.original.title) —\n\n" + originalText)
                 HStack {
-                    copyButton("Copy translation", translatedText)
-                    copyButton("Copy original", originalText)
+                    copyButton(String(localized: "Copy translation"), translatedText)
+                    copyButton(String(localized: "Copy original"), originalText)
                 }
                 .padding([.horizontal, .bottom])
             }
@@ -136,9 +142,11 @@ struct ResultView: View {
                 if copied == title { copied = nil }
             }
         } label: {
-            Label(copied == title ? "Copied" : title,
+            Label(copied == title ? String(localized: "Copied") : title,
                   systemImage: copied == title ? "checkmark" : "doc.on.doc")
                 .font(.subheadline)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
                 .frame(maxWidth: .infinity)
         }
         .buttonStyle(.bordered)

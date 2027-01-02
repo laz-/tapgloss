@@ -106,6 +106,13 @@ A version such as `270115 (97)` is a date and a build number, worked out by the
 workflows. [Versions and releases](docs/RELEASING.md) explains both, and how to
 make a TestFlight or App Store release.
 
+### Menu languages
+
+TapGloss's own menus are in English, Korean, Japanese, Chinese (simplified and
+traditional), Spanish, French, German, Portuguese (Brazil) and Vietnamese. If
+something reads oddly, please [report it](SUPPORT.md) or fix it:
+[Translating the menus](docs/TRANSLATING.md) explains how.
+
 ### Test translations
 
 Apple's translation doesn't work in the simulator, so the tests replay

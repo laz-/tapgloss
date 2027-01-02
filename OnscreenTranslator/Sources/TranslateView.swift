@@ -54,7 +54,7 @@ struct TranslateView: View {
                     .frame(maxWidth: .infinity, minHeight: screen.size.height)
                 }
                 .scrollBounceBehavior(.basedOnSize)
-                .alert("This looks like \(offer?.name ?? "")", isPresented: Binding(
+                .alert("This looks like \(offer.map { AppleLanguage.nameInSentence(for: $0.id) } ?? "")", isPresented: Binding(
                     get: { offer != nil },
                     set: { if !$0 { offer = nil } }
                 ), presenting: offer) { offer in
@@ -78,7 +78,7 @@ struct TranslateView: View {
             .navigationDestination(isPresented: $showsResult) {
                 if let translation {
                     ResultView(
-                        title: "Translation",
+                        title: String(localized: "Translation"),
                         translated: translation.output.image,
                         original: translation.original,
                         translatedText: translation.output.translatedText,
@@ -124,7 +124,7 @@ struct TranslateView: View {
                 .overlay {
                     HStack(spacing: 10) {
                         ProgressView()
-                        Text(stage.rawValue)
+                        Text(stage.title)
                     }
                     .font(.callout.weight(.semibold))
                     .padding(.horizontal, 18)
@@ -247,7 +247,7 @@ struct TranslateView: View {
         showsSetup = false
         guard let image = next.image else {
             failedImage = nil
-            errorMessage = "That picture couldn't be opened."
+            errorMessage = String(localized: "That picture couldn't be opened.")
             return
         }
         stage = .recognizing
@@ -266,7 +266,7 @@ struct TranslateView: View {
         case .installed:
             return retry(offer.image)
         case .downloading, .closed:
-            errorMessage = "\(offer.name) isn't downloaded yet. If you started the download, try again when it's done."
+            errorMessage = String(localized: "\(offer.name) isn't downloaded yet. If you started the download, try again when it's done.")
         case .failed(let message):
             errorMessage = message
         }

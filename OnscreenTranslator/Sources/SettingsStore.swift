@@ -125,12 +125,7 @@ enum HistoryLimit: Int, CaseIterable, Identifiable {
     var id: Int { rawValue }
     var bytes: Int64? { self == .none ? nil : Int64(rawValue) * 1_000_000 }
     var name: String {
-        switch self {
-        case .small: "100 MB"
-        case .medium: "500 MB"
-        case .large: "1 GB"
-        case .none: "No Limit"
-        }
+        bytes?.formatted(.byteCount(style: .file).locale(.ofInterface)) ?? String(localized: "No Limit")
     }
 
     static func saved(in defaults: UserDefaults = .standard) -> HistoryLimit {

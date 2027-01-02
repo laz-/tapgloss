@@ -162,11 +162,11 @@ struct ReportView: View {
 
     private var emailHint: String {
         if report.hasPictures, !canAttach {
-            return "Opens your mail app. To add the pictures, save them to Photos first and attach them there."
+            return String(localized: "Opens your mail app. To add the pictures, save them to Photos first and attach them there.")
         }
         return canAttach && attachesPictures
-            ? "Uses Apple's Mail, which can attach the pictures."
-            : "Opens your mail app."
+            ? String(localized: "Uses Apple's Mail, which can attach the pictures.")
+            : String(localized: "Opens your mail app.")
     }
 
     private var trimmedName: String {
@@ -177,7 +177,7 @@ struct ReportView: View {
     /// only uses accounts from Apple's Mail.
     private var canAttach: Bool { report.hasPictures && canSendMail && !mailScreenFailed }
 
-    private var subject: String { "TapGloss problem (\(AppInfo.version))" }
+    private var subject: String { "TapGloss problem (\(AppInfo.version))" } // Not translated
     private var emailBody: String {
         ReportLink.emailBody(name: trimmedName, description: description, details: details)
     }

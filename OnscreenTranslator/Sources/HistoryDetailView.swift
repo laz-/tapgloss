@@ -15,7 +15,7 @@ struct HistoryDetailView: View {
         Group {
             if loaded {
                 ResultView(
-                    title: record.sourceApp ?? "Translation",
+                    title: record.sourceApp ?? String(localized: "Translation"),
                     translated: translated,
                     original: original,
                     translatedText: record.translatedText,

@@ -35,6 +35,13 @@ on their screen, including messages, bank pages and health records, and
 - If the app starts to store or send something new, update PRIVACY.md and
   PrivacyInfo.xcprivacy in the same commit.
 
+## Everything the app shows is translated
+
+- New or changed text needs a translation into every language of the menus, in
+  the same commit. [docs/TRANSLATING.md](docs/TRANSLATING.md) says how.
+- `scripts/check-translations` finds what's missing, on any computer. The build
+  fails until it passes.
+
 ## This repository is public
 
 - Never commit a real screenshot, or text, names or logs from someone's phone.

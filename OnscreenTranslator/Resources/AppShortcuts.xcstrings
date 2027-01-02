@@ -1,0 +1,100 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Translate current screenshot with ${applicationName}" : {
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Translate current screenshot with ${applicationName}",
+              "Translate screen with ${applicationName}"
+            ]
+          }
+        },
+        "de" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Aktuelles Bildschirmfoto mit ${applicationName} übersetzen",
+              "Bildschirm mit ${applicationName} übersetzen"
+            ]
+          }
+        },
+        "es" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Traducir la captura actual con ${applicationName}",
+              "Traducir la pantalla con ${applicationName}"
+            ]
+          }
+        },
+        "fr" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Traduire la capture d’écran actuelle avec ${applicationName}",
+              "Traduire l’écran avec ${applicationName}"
+            ]
+          }
+        },
+        "ja" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}で現在のスクリーンショットを翻訳",
+              "${applicationName}で画面を翻訳"
+            ]
+          }
+        },
+        "ko" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "${applicationName}로 현재 스크린샷 번역",
+              "${applicationName}로 화면 번역"
+            ]
+          }
+        },
+        "pt-BR" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Traduzir a captura de tela atual com o ${applicationName}",
+              "Traduzir a tela com o ${applicationName}"
+            ]
+          }
+        },
+        "vi" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Dịch ảnh màn hình hiện tại bằng ${applicationName}",
+              "Dịch màn hình bằng ${applicationName}"
+            ]
+          }
+        },
+        "zh-Hans" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}翻译当前截屏",
+              "用${applicationName}翻译屏幕"
+            ]
+          }
+        },
+        "zh-Hant" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "用${applicationName}翻譯目前的截圖",
+              "用${applicationName}翻譯螢幕"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

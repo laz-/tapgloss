@@ -16,14 +16,15 @@ struct ProblemReport: Identifiable {
     var hasPictures: Bool { original != nil || translated != nil }
 
     /// Facts that help to find the problem. Shown to the user in full, and
-    /// never includes text from the screenshot or the app it was taken in.
+    /// never includes text from the screenshot or the app it was taken in. In
+    /// English, except for the message, because the developer reads it.
     func details(
         settings: AppSettings,
         version: String,
         system: String,
         model: String
     ) -> String {
-        var lines = ["TapGloss: \(version)", "iOS: \(system)", "Model: \(model)"]
+        var lines = ["TapGloss: \(version)", "iOS: \(system)", "Model: \(model)", "App language: \(Locale.ofInterface.identifier)"]
         if let languagePair { lines.append("Languages: \(languagePair)") }
         lines.append("Translate into: \(settings.target)")
         lines.append("Translate from: \(Self.list(settings.sources))")
@@ -54,7 +55,7 @@ struct ProblemReport: Identifiable {
 enum ReportLink {
     /// GitHub refuses addresses of more than about 8,000 characters.
     private static let maxLength = 6000
-    static let pasteNote = "(Paste your description here. TapGloss copied it, because it was too long to fill in.)"
+    static let pasteNote = String(localized: "(Paste your description here. TapGloss copied it, because it was too long to fill in.)")
 
     /// The names are the field IDs in .github/ISSUE_TEMPLATE/problem.yml.
     /// `isCut` says that the description didn't fit and has to be pasted.

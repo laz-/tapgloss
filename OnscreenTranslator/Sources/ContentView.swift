@@ -43,9 +43,9 @@ private struct SettingsView: View {
 
     private func summary(_ codes: [String]) -> String {
         switch codes.count {
-        case 0: "None"
+        case 0: String(localized: "None")
         case 1...2: codes.map(AppleLanguage.name).joined(separator: ", ")
-        default: "\(codes.count) selected"
+        default: String(localized: "\(codes.count) selected")
         }
     }
 
@@ -67,6 +67,7 @@ private struct SettingsView: View {
                             .foregroundStyle(.tint)
                     }
                     .disabled(editMode.isEditing)
+                    .accessibilityIdentifier("addLanguage")
                 } header: {
                     HStack {
                         Text("Translate from")
@@ -151,8 +152,9 @@ private struct SettingsView: View {
                 } header: {
                     Text("History")
                 } footer: {
-                    Text("Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them."
-                        + (settings.saveHistory ? " When History reaches its limit, the oldest entries are deleted. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone." : ""))
+                    Text(settings.saveHistory
+                        ? "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. When History reaches its limit, the oldest entries are deleted. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone."
+                        : "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them.")
                 }
 
                 Section("Privacy") {
@@ -164,6 +166,7 @@ private struct SettingsView: View {
 
                 Section {
                     NavigationLink("About") { AboutView() }
+                        .accessibilityIdentifier("about")
                 }
             }
             .environment(\.editMode, $editMode)

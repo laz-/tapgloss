@@ -135,9 +135,9 @@ final class PictureBatch: ObservableObject {
             let id = await AppleLanguage.bestSource(for: code, target: settings.target)
             pictures[index].state = .languageOff(id)
         } catch TranslationError.unreadableImage {
-            pictures[index].state = .failed("This picture couldn't be opened.")
+            pictures[index].state = .failed(String(localized: "This picture couldn't be opened."))
         } catch TranslationError.noTextFound {
-            pictures[index].state = .failed("No text found in this picture.")
+            pictures[index].state = .failed(String(localized: "No text found in this picture."))
         } catch {
             pictures[index].state = .failed(error.localizedDescription)
         }

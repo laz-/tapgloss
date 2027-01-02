@@ -1,8 +1,11 @@
 # Photographs the app's screens in light and dark. build.yml and testflight.yml
 # run this for every release candidate. docs/RELEASING.md says what that is.
+# Started by hand, it photographs them in every language instead, to see that
+# the translations fit.
 name: screenshots
 on:
   workflow_call:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,7 +13,7 @@ permissions:
 jobs:
   screenshots:
     runs-on: macos-15
-    timeout-minutes: 30
+    timeout-minutes: 45 # Every language takes about 35.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,8 +49,11 @@ jobs:
           xcrun simctl create "iPhone 17" "iPhone 17"
 
       # xcodebuild hands TEST_RUNNER_SCREENSHOTS to the tests as SCREENSHOTS.
+      # A workflow that calls this one passes its own name on.
       - name: Take screenshots
         shell: bash
+        env:
+          EVERY_LANGUAGE: ${{ github.event_name == 'workflow_dispatch' && startsWith(github.workflow, 'screenshots') }}
         run: |
           mkdir screenshots
           export TEST_RUNNER_SCREENSHOTS="$PWD/screenshots"
@@ -61,6 +67,11 @@ jobs:
           xcrun simctl bootstatus "iPhone 17" -b
           shoot OnscreenTranslatorTests/ScreenshotHistoryTests
           xcrun simctl ui "iPhone 17" appearance light
+          if [ "$EVERY_LANGUAGE" = true ]; then
+            export TEST_RUNNER_SCREENSHOT_LANGUAGES="$(scripts/check-translations --languages)"
+            shoot ScreenshotTests/ScreenshotTests/testLanguages
+            exit
+          fi
           shoot ScreenshotTests/ScreenshotTests/testLight
           xcrun simctl ui "iPhone 17" appearance dark
           shoot ScreenshotTests/ScreenshotTests/testDark

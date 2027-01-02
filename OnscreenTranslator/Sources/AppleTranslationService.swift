@@ -91,7 +91,7 @@ struct AppleTranslationService {
                         // make an installed pair look like a missing one.
                         guard await engine.status(from: sourceCode, to: targetLanguageCode) == .installed else {
                             throw TranslationError.appleLanguageUnavailable(
-                                "It isn't downloaded yet. Open TapGloss and download it in Settings."
+                                String(localized: "It isn't downloaded yet. Open TapGloss and download it in Settings.")
                             )
                         }
                         return try await engine.translate(
@@ -135,11 +135,13 @@ struct AppleTranslationService {
         }
 
         if !translatedAtLeastOne {
-            let names = unsupportedLanguages.map(AppleLanguage.name).sorted().joined(separator: ", ")
-            let target = AppleLanguage.name(for: targetLanguageCode)
+            let names = unsupportedLanguages.map(AppleLanguage.nameInSentence).sorted().joined(separator: ", ")
+            let target = AppleLanguage.nameInSentence(for: targetLanguageCode)
+            let failure = names.isEmpty
+                ? String(localized: "Couldn't translate this screen to \(target).")
+                : String(localized: "Couldn't translate \(names) to \(target).")
             throw TranslationError.appleLanguageUnavailable(
-                (["Couldn't translate \(names.isEmpty ? "this screen" : names) to \(target)."] + Set(directFailures).sorted())
-                    .joined(separator: " ")
+                ([failure] + Set(directFailures).sorted()).joined(separator: " ")
             )
         }
         return output

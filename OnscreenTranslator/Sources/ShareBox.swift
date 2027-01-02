@@ -20,7 +20,7 @@ enum ShareBox {
     /// translates, with iOS's language and without History.
     private static let folder = FileManager.default
         .containerURL(forSecurityApplicationGroupIdentifier: group)?
-        .appendingPathComponent("Shared translations", isDirectory: true)
+        .appendingPathComponent("Shared translations", isDirectory: true) // Not translated
 
     static var defaults: UserDefaults? { folder == nil ? nil : UserDefaults(suiteName: group) }
 
