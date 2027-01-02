@@ -188,6 +188,7 @@ struct HistoryToggle: View {
                 }
             }
         ))
+        .accessibilityIdentifier("saveHistory")
         .alert("Turn off History?", isPresented: $confirmsTurningOff) {
             Button("Turn Off and Delete", role: .destructive) { history.turnOff(in: settings) }
             Button("Cancel", role: .cancel) {}
