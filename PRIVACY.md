@@ -24,7 +24,8 @@ screen. If History is on, they're saved there too.
   using if your Shortcut passes it along.
 
 Turning History off in Settings deletes it. To keep it on and delete entries, use
-**Clear All** in History or swipe a single one. Deleting the app deletes its
+**Clear All** in History or swipe a single one. The oldest entries are deleted
+when History reaches the size limit set in Settings. Deleting the app deletes its
 settings and History too.
 
 The app keeps History out of iCloud and computer backups unless you turn on

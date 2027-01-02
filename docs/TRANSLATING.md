@@ -1,4 +1,4 @@
-# The languages of TapGloss's menus
+# Translating the menus
 
 TapGloss's own text is written in English in the code and translated into the
 languages that `scripts/check-translations --languages` lists. All translations

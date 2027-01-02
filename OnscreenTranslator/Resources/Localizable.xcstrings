@@ -2788,6 +2788,64 @@
         }
       }
     },
+    "Delete older entries?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ältere Einträge löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar las entradas más antiguas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer les éléments les plus anciens ?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "古い項目を削除しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오래된 항목을 삭제하시겠습니까?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar itens mais antigos?"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Xóa các mục cũ hơn?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要删除较早的条目吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要刪除較舊的項目嗎？"
+          }
+        }
+      }
+    },
     "Delete this translation?" : {
       "localizations" : {
         "de" : {
@@ -3891,6 +3949,64 @@
         }
       }
     },
+    "History limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verlaufslimit"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Límite del historial"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite de l’historique"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "履歴の上限"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기록 저장 한도"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Limite do Histórico"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Giới hạn lịch sử"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史记录上限"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "記錄上限"
+          }
+        }
+      }
+    },
     "If you started downloading %@, TapGloss adds it when the download is done." : {
       "localizations" : {
         "de" : {
@@ -4413,60 +4529,60 @@
         }
       }
     },
-    "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone." : {
+    "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. When History reaches its limit, the oldest entries are deleted. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bewahrt Bildschirmfotos und Übersetzungen in dieser App auf, nicht in „Fotos“. Beim Deaktivieren werden sie gelöscht. Für Backups auf einem Computer gilt dieselbe Auswahl wie für iCloud. Ohne Backup kann der Verlauf nicht wiederhergestellt oder auf ein neues iPhone übertragen werden."
+            "value" : "Bewahrt Bildschirmfotos und Übersetzungen in dieser App auf, nicht in „Fotos“. Beim Deaktivieren werden sie gelöscht. Wenn der Verlauf sein Limit erreicht, werden die ältesten Einträge gelöscht. Für Backups auf einem Computer gilt dieselbe Auswahl wie für iCloud. Ohne Backup kann der Verlauf nicht wiederhergestellt oder auf ein neues iPhone übertragen werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Guarda las capturas y las traducciones en esta app, no en Fotos. Al desactivarlo, se eliminan. Las copias en un ordenador siguen la opción de iCloud. Sin copia de seguridad, el historial no se puede restaurar ni pasar a un iPhone nuevo."
+            "value" : "Guarda las capturas y las traducciones en esta app, no en Fotos. Al desactivarlo, se eliminan. Cuando el historial alcanza su límite, se eliminan las entradas más antiguas. Las copias en un ordenador siguen la opción de iCloud. Sin copia de seguridad, el historial no se puede restaurar ni pasar a un iPhone nuevo."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conserve les captures d’écran et les traductions dans cette app, pas dans Photos. Elles sont supprimées si vous désactivez l’option. Les sauvegardes sur un ordinateur suivent le choix fait pour iCloud. Sans sauvegarde, l’historique ne peut être ni restauré ni transféré vers un nouvel iPhone."
+            "value" : "Conserve les captures d’écran et les traductions dans cette app, pas dans Photos. Elles sont supprimées si vous désactivez l’option. Lorsque l’historique atteint sa limite, les éléments les plus anciens sont supprimés. Les sauvegardes sur un ordinateur suivent le choix fait pour iCloud. Sans sauvegarde, l’historique ne peut être ni restauré ni transféré vers un nouvel iPhone."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "スクリーンショットと翻訳を“写真”ではなくこのアプリに保存します。オフにすると削除されます。コンピュータへのバックアップにもiCloudの設定が適用されます。バックアップがないと、履歴を復元したり新しいiPhoneに移したりできません。"
+            "value" : "スクリーンショットと翻訳を“写真”ではなくこのアプリに保存します。オフにすると削除されます。履歴が上限に達すると、古い項目から削除されます。コンピュータへのバックアップにもiCloudの設定が適用されます。バックアップがないと、履歴を復元したり新しいiPhoneに移したりできません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "스크린샷과 번역을 사진 앱이 아니라 이 앱에 보관합니다. 끄면 모두 삭제됩니다. 컴퓨터 백업에도 iCloud 설정이 적용됩니다. 백업하지 않으면 기록을 복원하거나 새 iPhone으로 옮길 수 없습니다."
+            "value" : "스크린샷과 번역을 사진 앱이 아니라 이 앱에 보관합니다. 끄면 모두 삭제됩니다. 기록이 한도에 도달하면 가장 오래된 항목부터 삭제됩니다. 컴퓨터 백업에도 iCloud 설정이 적용됩니다. 백업하지 않으면 기록을 복원하거나 새 iPhone으로 옮길 수 없습니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mantém as capturas de tela e as traduções neste app, não no app Fotos. Ao desativar, elas são apagadas. Os backups em um computador seguem a escolha do iCloud. Sem backup, o Histórico não pode ser restaurado nem transferido para um novo iPhone."
+            "value" : "Mantém as capturas de tela e as traduções neste app, não no app Fotos. Ao desativar, elas são apagadas. Quando o Histórico atinge o limite, os itens mais antigos são apagados. Os backups em um computador seguem a escolha do iCloud. Sem backup, o Histórico não pode ser restaurado nem transferido para um novo iPhone."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Giữ ảnh màn hình và bản dịch trong ứng dụng này, không phải trong Ảnh. Khi tắt, chúng sẽ bị xóa. Bản sao lưu trên máy tính cũng theo lựa chọn iCloud này. Nếu không có bản sao lưu, Lịch sử không thể được khôi phục hoặc chuyển sang iPhone mới."
+            "value" : "Giữ ảnh màn hình và bản dịch trong ứng dụng này, không phải trong Ảnh. Khi tắt, chúng sẽ bị xóa. Khi Lịch sử đạt giới hạn, các mục cũ nhất sẽ bị xóa. Bản sao lưu trên máy tính cũng theo lựa chọn iCloud này. Nếu không có bản sao lưu, Lịch sử không thể được khôi phục hoặc chuyển sang iPhone mới."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "截屏和翻译保存在此App中，而不是“照片”中。关闭后会将其删除。电脑备份也遵循iCloud的选择。如果没有备份，历史记录将无法恢复或转移到新iPhone。"
+            "value" : "截屏和翻译保存在此App中，而不是“照片”中。关闭后会将其删除。历史记录达到上限时，会删除最早的条目。电脑备份也遵循iCloud的选择。如果没有备份，历史记录将无法恢复或转移到新iPhone。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "截圖和翻譯會保存在此App中，而不是「照片」中。關閉後會將其刪除。電腦備份也會依照iCloud的選擇。如果沒有備份，記錄將無法回復或轉移到新iPhone。"
+            "value" : "截圖和翻譯會保存在此App中，而不是「照片」中。關閉後會將其刪除。記錄達到上限時，會刪除最舊的項目。電腦備份也會依照iCloud的選擇。如果沒有備份，記錄將無法回復或轉移到新iPhone。"
           }
         }
       }
@@ -4699,6 +4815,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "授權條款"
+          }
+        }
+      }
+    },
+    "Looks set up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scheint eingerichtet"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parece configurado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semble configurée"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "設定済みのようです"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "설정된 것으로 보임"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parece configurado"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Có vẻ đã thiết lập"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "似乎已设置"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "似乎已設定"
           }
         }
       }
@@ -5048,6 +5222,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "沒有記錄"
+          }
+        }
+      }
+    },
+    "No Limit" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unbegrenzt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sin límite"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sans limite"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無制限"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "제한 없음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem Limite"
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Không giới hạn"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无限制"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無限制"
           }
         }
       }
@@ -8017,60 +8249,60 @@
         }
       }
     },
-    "Swipe in Quick Look to compare the translation with the original." : {
+    "Swipe left or right in Quick Look to compare the translation with the original." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Streiche in der Übersicht, um die Übersetzung mit dem Original zu vergleichen."
+            "value" : "Streiche in der Übersicht nach links oder rechts, um die Übersetzung mit dem Original zu vergleichen."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Desliza en Vista rápida para comparar la traducción con el original."
+            "value" : "Desliza a izquierda o derecha en Vista rápida para comparar la traducción con el original."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Balayez dans Coup d’œil pour comparer la traduction avec l’original."
+            "value" : "Balayez vers la gauche ou la droite dans Coup d’œil pour comparer la traduction avec l’original."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "クイックルックでスワイプすると、翻訳と原文を比べられます。"
+            "value" : "クイックルックで左右にスワイプすると、翻訳と原文を比べられます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "훑어보기에서 쓸어넘겨 번역과 원문을 비교하세요."
+            "value" : "훑어보기에서 왼쪽이나 오른쪽으로 쓸어넘겨 번역과 원문을 비교하세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deslize na Visualização Rápida para comparar a tradução com o original."
+            "value" : "Deslize para a esquerda ou direita na Visualização Rápida para comparar a tradução com o original."
           }
         },
         "vi" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Vuốt trong Xem nhanh để so sánh bản dịch với bản gốc."
+            "value" : "Vuốt sang trái hoặc phải trong Xem nhanh để so sánh bản dịch với bản gốc."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在“快速查看”中轻扫，即可对比译文和原文。"
+            "value" : "在“快速查看”中向左或向右轻扫，即可对比译文和原文。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在「快速查看」中滑動，即可對照譯文與原文。"
+            "value" : "在「快速查看」中向左或向右滑動，即可對照譯文與原文。"
           }
         }
       }
@@ -9118,6 +9350,122 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "無法打開此圖片。"
+          }
+        }
+      }
+    },
+    "To fit in %@, the oldest %lld entries in History will be deleted. It can't be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit %1$@ nicht überschritten werden, werden die %2$lld ältesten Einträge im Verlauf gelöscht. Das kann nicht widerrufen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para no superar %1$@, se eliminarán las %2$lld entradas más antiguas del historial. Esta acción no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ne pas dépasser %1$@, les %2$lld éléments les plus anciens de l’historique seront supprimés. Cette action est irréversible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@に収めるため、履歴の古い項目%2$lld件が削除されます。この操作は取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ 한도에 맞추기 위해 기록에서 가장 오래된 항목 %2$lld개가 삭제됩니다. 이 동작은 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para não passar de %1$@, os %2$lld itens mais antigos do Histórico serão apagados. Essa ação não pode ser desfeita."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để không vượt quá %1$@, %2$lld mục cũ nhất trong Lịch sử sẽ bị xóa. Bạn không thể hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为了不超过%1$@，历史记录中最早的%2$lld个条目将被删除，且无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了不超過%1$@，記錄中最舊的%2$lld個項目會被刪除，且無法還原。"
+          }
+        }
+      }
+    },
+    "To fit in %@, the oldest entry in History will be deleted. It can't be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Damit %@ nicht überschritten werden, wird der älteste Eintrag im Verlauf gelöscht. Das kann nicht widerrufen werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para no superar %@, se eliminará la entrada más antigua del historial. Esta acción no se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour ne pas dépasser %@, l’élément le plus ancien de l’historique sera supprimé. Cette action est irréversible."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@に収めるため、履歴の最も古い項目が削除されます。この操作は取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 한도에 맞추기 위해 기록에서 가장 오래된 항목이 삭제됩니다. 이 동작은 실행 취소할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para não passar de %@, o item mais antigo do Histórico será apagado. Essa ação não pode ser desfeita."
+          }
+        },
+        "vi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Để không vượt quá %@, mục cũ nhất trong Lịch sử sẽ bị xóa. Bạn không thể hoàn tác."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为了不超过%@，历史记录中最早的一个条目将被删除，且无法撤销。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "為了不超過%@，記錄中最舊的一個項目會被刪除，且無法還原。"
           }
         }
       }

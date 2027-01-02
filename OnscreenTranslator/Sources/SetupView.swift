@@ -198,6 +198,39 @@ struct HistoryToggle: View {
     }
 }
 
+/// A lower limit can delete entries right away, so this asks first if it does.
+struct HistoryLimitPicker: View {
+    @EnvironmentObject private var settings: SettingsStore
+    @EnvironmentObject private var history: TranslationHistory
+    @State private var wanted = HistoryLimit.none
+    @State private var excess = 0
+    @State private var confirmsDeleting = false
+
+    var body: some View {
+        Picker("History limit", selection: Binding(
+            get: { settings.historyLimit },
+            set: { limit in
+                wanted = limit
+                excess = history.excess(over: limit).count
+                if excess == 0 { settings.historyLimit = limit } else { confirmsDeleting = true }
+            }
+        )) {
+            ForEach(HistoryLimit.allCases) { Text($0.name).tag($0) }
+        }
+        .alert("Delete older entries?", isPresented: $confirmsDeleting) {
+            Button("Delete", role: .destructive) {
+                settings.historyLimit = wanted
+                history.prune(to: wanted)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text(excess == 1
+                ? "To fit in \(wanted.name), the oldest entry in History will be deleted. It can't be undone."
+                : "To fit in \(wanted.name), the oldest \(excess) entries in History will be deleted. It can't be undone.")
+        }
+    }
+}
+
 struct TargetLanguagePicker: View {
     @EnvironmentObject private var settings: SettingsStore
     @ObservedObject private var catalog = LanguageCatalog.shared

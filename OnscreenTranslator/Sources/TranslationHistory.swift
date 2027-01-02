@@ -39,6 +39,7 @@ final class TranslationHistory: ObservableObject {
         )
         records.insert(record, at: 0)
         persist()
+        prune(to: .saved(in: defaults))
     }
 
     /// Saves a finished translation. The user already has the result, so a
@@ -66,6 +67,29 @@ final class TranslationHistory: ObservableObject {
         }
         let index = records.firstIndex { $0.createdAt < record.createdAt } ?? records.endIndex
         records.insert(record, at: index)
+        persist()
+        prune(to: .saved(in: defaults))
+    }
+
+    /// The oldest entries, which have to go for the rest to fit. Never the newest.
+    func excess(over limit: HistoryLimit) -> [TranslationRecord] {
+        guard let bytes = limit.bytes else { return [] }
+        var total: Int64 = 0
+        let fitting = records.prefix(while: { record in
+            total += ImageStorage.bytes(of: record)
+            return total <= bytes
+        })
+        return Array(records.dropFirst(max(fitting.count, 1)))
+    }
+
+    func prune(to limit: HistoryLimit) {
+        let old = excess(over: limit)
+        guard !old.isEmpty else { return }
+        for record in old {
+            ImageStorage.delete(name: record.sourceImageName)
+            ImageStorage.delete(name: record.outputImageName)
+        }
+        records.removeLast(old.count)
         persist()
     }
 
@@ -106,6 +130,10 @@ final class TranslationHistory: ObservableObject {
             // Having a History used to stand in for this choice.
             if defaults.object(forKey: Keys.saveHistory) == nil { defaults.set(true, forKey: Keys.saveHistory) }
             defaults.removeObject(forKey: Keys.history)
+            // Nobody chose a limit yet, so an update mustn't delete anything.
+            if !excess(over: .saved(in: defaults)).isEmpty {
+                defaults.set(HistoryLimit.none.rawValue, forKey: Keys.historyLimit)
+            }
         }
     }
 
@@ -129,6 +157,12 @@ enum ImageStorage {
         ) else { return 0 }
         return files.reduce(into: Int64(0)) { total, url in
             total += Int64((try? url.resourceValues(forKeys: Set(keys)).fileSize) ?? 0)
+        }
+    }
+
+    static func bytes(of record: TranslationRecord) -> Int64 {
+        [record.sourceImageName, record.outputImageName].reduce(into: 0) { total, name in
+            total += Int64((try? url(for: name).resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0)
         }
     }
 

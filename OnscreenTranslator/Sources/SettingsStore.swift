@@ -87,6 +87,10 @@ final class SettingsStore: ObservableObject {
         }
     }
 
+    @Published var historyLimit: HistoryLimit {
+        didSet { UserDefaults.standard.set(historyLimit.rawValue, forKey: Keys.historyLimit) }
+    }
+
     @Published var includeOriginalInResult: Bool {
         didSet { UserDefaults.standard.set(includeOriginalInResult, forKey: Keys.includeOriginalInResult) }
     }
@@ -100,6 +104,7 @@ final class SettingsStore: ObservableObject {
         remindsAboutShortcut = UserDefaults.standard.object(forKey: Keys.remindsAboutShortcut) as? Bool ?? true
         saveHistory = AppSettings.savesHistory
         backsUpHistory = AppSettings.backsUpHistory
+        historyLimit = HistoryLimit.saved()
         includeOriginalInResult = UserDefaults.standard.object(forKey: Keys.includeOriginalInResult) as? Bool ?? true
     }
 
@@ -110,6 +115,21 @@ final class SettingsStore: ObservableObject {
             understoodLanguages: understoodLanguageCodes,
             offersLanguages: offersLanguages
         )
+    }
+}
+
+/// How much room History may take before the oldest entries go, in MB.
+enum HistoryLimit: Int, CaseIterable, Identifiable {
+    case small = 100, medium = 500, large = 1000, none = 0
+
+    var id: Int { rawValue }
+    var bytes: Int64? { self == .none ? nil : Int64(rawValue) * 1_000_000 }
+    var name: String {
+        bytes?.formatted(.byteCount(style: .file).locale(.ofInterface)) ?? String(localized: "No Limit")
+    }
+
+    static func saved(in defaults: UserDefaults = .standard) -> HistoryLimit {
+        (defaults.object(forKey: Keys.historyLimit) as? Int).flatMap { HistoryLimit(rawValue: $0) } ?? .medium
     }
 }
 
@@ -208,6 +228,7 @@ enum Keys {
     static let history = "translationHistory"
     static let saveHistory = "saveShortcutRunsToHistory"
     static let backsUpHistory = "backsUpHistory"
+    static let historyLimit = "historyLimit"
     static let includeOriginalInResult = "includeOriginalInResult"
     static let didCompleteSetup = "didCompleteSetup"
     static let setupStep = "setupStep"

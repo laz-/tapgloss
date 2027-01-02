@@ -117,7 +117,21 @@ private struct SettingsView: View {
                 }
 
                 Section {
-                    NavigationLink("Set up one-press translation") { ShortcutSetupPage() }
+                    NavigationLink { ShortcutSetupPage() } label: {
+                        // A Shortcut has run. It may have been deleted since.
+                        if shortcutHasRun {
+                            LabeledContent("One-press translation") {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(.green)
+                                        .accessibilityHidden(true)
+                                    Text("Looks set up")
+                                }
+                            }
+                        } else {
+                            Text("Set up one-press translation")
+                        }
+                    }
                     // The reminder stops for good once the Shortcut has run.
                     if !shortcutHasRun {
                         Toggle("Remind me to set it up", isOn: $settings.remindsAboutShortcut)
@@ -126,19 +140,20 @@ private struct SettingsView: View {
                 } header: {
                     Text("Shortcut")
                 } footer: {
-                    Text("Swipe in Quick Look to compare the translation with the original.")
+                    Text("Swipe left or right in Quick Look to compare the translation with the original.")
                 }
 
                 Section {
                     HistoryToggle()
                     if settings.saveHistory {
+                        HistoryLimitPicker()
                         Toggle("Allow History in iCloud backups", isOn: $settings.backsUpHistory)
                     }
                 } header: {
                     Text("History")
                 } footer: {
                     Text(settings.saveHistory
-                        ? "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone."
+                        ? "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them. When History reaches its limit, the oldest entries are deleted. Backups to a computer follow the iCloud choice. Without a backup, History can't be restored or moved to a new iPhone."
                         : "Keeps screenshots and translations in this app, not in Photos. Turning it off deletes them.")
                 }
 

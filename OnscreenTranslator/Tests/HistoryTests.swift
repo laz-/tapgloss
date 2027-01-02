@@ -56,6 +56,41 @@ final class HistoryTests: XCTestCase {
         XCTAssertTrue(TranslationHistory().records.isEmpty)
     }
 
+    @MainActor
+    func testTheOldestEntriesGoWhenHistoryIsFull() throws {
+        let name = "limit-\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).json")
+        defer {
+            defaults.removePersistentDomain(forName: name)
+            try? FileManager.default.removeItem(at: file)
+        }
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 10, height: 10)).image { _ in }
+        let history = TranslationHistory(defaults: defaults, file: file)
+        defer { history.records.forEach(history.remove) }
+        func save(_ app: String, megabytes: Int) throws {
+            try history.add(outputImage: picture, sourceImage: picture, targetLanguage: "English", recognizedCount: 1, sourceApp: app)
+            // Empty, so it takes no room on the disk, but counts as full size.
+            let handle = try FileHandle(forWritingTo: ImageStorage.url(for: history.records[0].sourceImageName))
+            try handle.truncate(atOffset: UInt64(megabytes) * 1_000_000)
+            try handle.close()
+        }
+        XCTAssertEqual(HistoryLimit.saved(in: defaults), .medium)
+        for app in ["oldest", "older", "newer"] { try save(app, megabytes: 40) }
+        defaults.set(HistoryLimit.small.rawValue, forKey: Keys.historyLimit)
+        XCTAssertEqual(history.excess(over: .small).map(\.sourceApp), ["oldest"])
+        XCTAssertTrue(history.excess(over: .none).isEmpty)
+        let gone = try XCTUnwrap(history.records.last)
+
+        try save("newest", megabytes: 300)
+        XCTAssertEqual(history.records.map(\.sourceApp), ["newest", "newer", "older"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: ImageStorage.url(for: gone.sourceImageName).path))
+        // Bigger than the limit by itself, but the newest always stays.
+        history.prune(to: .small)
+        XCTAssertEqual(history.records.map(\.sourceApp), ["newest"])
+        XCTAssertEqual(TranslationHistory(defaults: defaults, file: file).records.count, 1)
+    }
+
     /// Settings are always backed up, so the texts must not stay in them.
     @MainActor
     func testEarlierHistoryMovesOutOfTheSettings() throws {
