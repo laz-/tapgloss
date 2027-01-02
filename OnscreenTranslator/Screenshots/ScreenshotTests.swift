@@ -130,7 +130,7 @@ final class ScreenshotTests: XCTestCase {
         }.sorted { $0.key < $1.key }
         guard !screens.isEmpty else { return }
 
-        let looks = Set(files.map(look)).sorted { ($0 != "light", $0) < ($1 != "light", $1) }
+        let looks = Set(files.map(look)).sorted { $0 == "light" || ($1 != "light" && $0 < $1) }
         let columns = 5, gap = 30.0, title = 40.0
         let size = CGSize(width: 400, height: 870)
         let rowHeight = title + Double(looks.count) * (size.height + gap) + gap
